@@ -1,12 +1,108 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import './App.css';
+import L from 'leaflet';
+import 'leaflet/dist/leaflet.css';
+
+const destinationData = {
+  Ella: {
+    alertIcon: 'thunderstorm',
+    alertTitle: 'Severe Weather Warning',
+    alertText: 'Heavy rainfall and localized flooding detected on the primary route to Ella via Main Line railway. Landslide risks are high.',
+    impactTitle: 'Train Service Suspended',
+    impactStatus: 'Delayed by 4+ hours',
+    altImgA: '/tuktuk.jpg',
+    altTitleA: 'Scenic Tuk-Tuk Route',
+    altBadgeA: 'Agent Recommended',
+    altMetaA: '+45 mins • $15',
+    altDescA: 'Take the alternative mountain pass via local Tuk-Tuk network. Scenic views guaranteed.',
+    altImgB: '/bus.jpg',
+    altTitleB: 'Express Highway Bus',
+    altBadgeB: 'Fastest',
+    altMetaB: '+20 mins • $8',
+    altDescB: 'Board the AC highway bus. Direct route avoiding the affected mountain passes.'
+  },
+  Kandy: {
+    alertIcon: 'festival',
+    alertTitle: 'Unexpected Road Closure',
+    alertText: 'The main road near the Temple of the Tooth is closed due to a sudden local festival procession.',
+    impactTitle: 'Traffic Gridlock',
+    impactStatus: 'Delayed by 1.5 hours',
+    altImgA: '/walking.jpg',
+    altTitleA: 'Lake Walk Detour',
+    altBadgeA: 'Agent Recommended',
+    altMetaA: '+15 mins • Free',
+    altDescA: 'A scenic pedestrian route around Kandy Lake, avoiding all vehicular traffic.',
+    altImgB: '/tuktuk.jpg',
+    altTitleB: 'Back-alley Tuk-Tuk',
+    altBadgeB: 'Alternative',
+    altMetaB: '+25 mins • $5',
+    altDescB: 'Navigate through the hillside residential roads to bypass the main festival area.'
+  },
+  Galle: {
+    alertIcon: 'waves',
+    alertTitle: 'Coastal Road Flooding',
+    alertText: 'High tide and recent storms have caused minor flooding on the southern coastal highway approach to Galle Fort.',
+    impactTitle: 'Road Impassable',
+    impactStatus: 'Delayed by 2 hours',
+    altImgA: '/train.jpg',
+    altTitleA: 'Inland Railway',
+    altBadgeA: 'Agent Recommended',
+    altMetaA: '+30 mins • $3',
+    altDescA: 'Switch to the inland train route which is unaffected by coastal tides.',
+    altImgB: '/bus.jpg',
+    altTitleB: 'Inland Expressway',
+    altBadgeB: 'Fastest',
+    altMetaB: '+10 mins • $10',
+    altDescB: 'Take the Southern Expressway bus from the previous interchange.'
+  },
+  Colombo: {
+    alertIcon: 'construction',
+    alertTitle: 'Major Construction',
+    alertText: 'Unplanned utility work has blocked the main artery into Colombo 07.',
+    impactTitle: 'Severe Traffic',
+    impactStatus: 'Delayed by 1 hour',
+    altImgA: '/taxi.jpg',
+    altTitleA: 'Rideshare Detour',
+    altBadgeA: 'Agent Recommended',
+    altMetaA: '+10 mins • $6',
+    altDescA: 'Reroute your rideshare through the parallel residential grid.',
+    altImgB: '/walking.jpg',
+    altTitleB: 'Park Walkway',
+    altBadgeB: 'Alternative',
+    altMetaB: '+20 mins • Free',
+  }
+};
+
+const getMapCoords = (lat, lng) => {
+  const latMin = 5.8;
+  const latMax = 7.8;
+  const lngMin = 79.4;
+  const lngMax = 81.8;
+  
+  const x = ((lng - lngMin) / (lngMax - lngMin)) * 400;
+  const y = 300 - (((lat - latMin) / (latMax - latMin)) * 300);
+  return { x: Math.max(10, Math.min(390, x)), y: Math.max(10, Math.min(290, y)) };
+};
 
 function App() {
-  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [isLoggedIn, setIsLoggedIn] = useState(!!localStorage.getItem('token'));
+  const [user, setUser] = useState(() => {
+    const storedUser = localStorage.getItem('user');
+    return storedUser ? JSON.parse(storedUser) : null;
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const getInitials = (name) => {
+    if (!name) return '??';
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  };
 
   // Auth mode: 'signin' | 'signup'
   const [authMode, setAuthMode] = useState('signin');
@@ -31,7 +127,270 @@ function App() {
   const [translatedSinhala, setTranslatedSinhala] = useState('');
   const [translatedPronunciation, setTranslatedPronunciation] = useState('');
 
-  const handleLoginSubmit = (e) => {
+  const [hasTrip, setHasTrip] = useState(false);
+  const [hasSavedTrip, setHasSavedTrip] = useState(false);
+  const [showPlanner, setShowPlanner] = useState(false);
+  const [tripForm, setTripForm] = useState({
+    area: 'Ella',
+    budget: '',
+    startTime: '',
+    endTime: ''
+  });
+  const [tripError, setTripError] = useState('');
+  const [itineraryData, setItineraryData] = useState(null);
+  const [isPlanningLoading, setIsPlanningLoading] = useState(false);
+
+  const mapRef = useRef(null);
+  const mapInstanceRef = useRef(null);
+  const [userLocation, setUserLocation] = useState(null);
+
+  useEffect(() => {
+    if (activeTab === 'map' && navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(
+        (position) => {
+          setUserLocation({
+            lat: position.coords.latitude,
+            lng: position.coords.longitude
+          });
+        },
+        (error) => {
+          console.error("Error getting geolocation: ", error);
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    if (activeTab !== 'map' || !mapRef.current) {
+      if (mapInstanceRef.current) {
+        mapInstanceRef.current.remove();
+        mapInstanceRef.current = null;
+      }
+      return;
+    }
+
+    const allPlaces = [];
+    if (itineraryData && itineraryData.trip) {
+      itineraryData.trip.forEach(day => {
+        day.places.forEach(place => {
+          if (place.latitude && place.longitude) {
+            allPlaces.push(place);
+          }
+        });
+      });
+    }
+
+    let center = [7.8731, 80.7718]; // Sri Lanka center
+    let zoom = 8;
+
+    if (allPlaces.length > 0) {
+      center = [allPlaces[0].latitude, allPlaces[0].longitude];
+      zoom = 11;
+    } else if (userLocation) {
+      center = [userLocation.lat, userLocation.lng];
+      zoom = 13;
+    }
+
+    if (!mapInstanceRef.current) {
+      mapInstanceRef.current = L.map(mapRef.current).setView(center, zoom);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+      }).addTo(mapInstanceRef.current);
+    } else {
+      mapInstanceRef.current.setView(center, zoom);
+    }
+
+    const map = mapInstanceRef.current;
+    const markerGroup = L.featureGroup().addTo(map);
+    const latlngs = [];
+
+    // Add user location marker if available
+    if (userLocation) {
+      const userLocIcon = L.divIcon({
+        className: 'user-location-pin',
+        html: `<div class="pulsing-locator-dot"></div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      const userMarker = L.marker([userLocation.lat, userLocation.lng], { icon: userLocIcon }).addTo(markerGroup);
+      
+      const userPopup = `
+        <div style="font-family: sans-serif; padding: 4px; text-align: center;">
+          <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 13px;">Your Location</h4>
+          <p style="margin: 0; font-size: 11px; color: #64748b;">Accuracy is subject to device GPS</p>
+        </div>
+      `;
+      userMarker.bindPopup(userPopup);
+    }
+
+    // Add itinerary place markers
+    allPlaces.forEach((place, idx) => {
+      const latlng = [place.latitude, place.longitude];
+      latlngs.push(latlng);
+
+      const customIcon = L.divIcon({
+        className: 'custom-map-pin',
+        html: `<div style="
+          background-color: #00897b; 
+          color: white; 
+          width: 24px; 
+          height: 24px; 
+          border-radius: 50%; 
+          border: 2px solid white; 
+          display: flex; 
+          justify-content: center; 
+          align-items: center; 
+          font-weight: bold; 
+          font-size: 11px;
+          box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        ">${idx + 1}</div>`,
+        iconSize: [24, 24],
+        iconAnchor: [12, 12]
+      });
+
+      const marker = L.marker(latlng, { icon: customIcon }).addTo(markerGroup);
+      
+      const popupContent = `
+        <div style="font-family: sans-serif; padding: 4px; max-width: 200px;">
+          <h4 style="margin: 0 0 4px 0; color: #005f56; font-size: 13px;">${idx + 1}. ${place.name}</h4>
+          <span style="font-size: 10px; background: #e6f2f0; color: #00897b; padding: 2px 6px; border-radius: 4px; font-weight: bold; display: inline-block; margin-bottom: 6px;">${place.type}</span>
+          <p style="margin: 0; font-size: 11px; color: #475569; line-height: 1.4;">${place.description}</p>
+        </div>
+      `;
+      marker.bindPopup(popupContent);
+    });
+
+    if (latlngs.length > 1) {
+      L.polyline(latlngs, { color: '#00897b', weight: 4, opacity: 0.8 }).addTo(markerGroup);
+    }
+
+    if (markerGroup.getLayers().length > 0) {
+      map.fitBounds(markerGroup.getBounds(), { padding: [40, 40] });
+    }
+
+    return () => {
+      if (mapInstanceRef.current) {
+        map.removeLayer(markerGroup);
+      }
+    };
+  }, [activeTab, userLocation, hasTrip, itineraryData]);
+
+  const loadTripFromBackend = async (token) => {
+    const activeToken = token || localStorage.getItem('token');
+    if (!activeToken) return;
+
+    try {
+      const response = await fetch('http://localhost:5000/api/trips', {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${activeToken}`
+        }
+      });
+      const data = await response.json();
+      if (response.ok && data.tripForm && data.itineraryData) {
+        setTripForm(data.tripForm);
+        setItineraryData(data.itineraryData);
+        setHasTrip(true);
+        setHasSavedTrip(true);
+      }
+    } catch (err) {
+      console.error("Failed to load trip from backend:", err);
+    }
+  };
+
+  const saveTripToBackend = async (form, itinerary) => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    
+    try {
+      await fetch('http://localhost:5000/api/trips', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify({ tripForm: form, itineraryData: itinerary })
+      });
+    } catch (err) {
+      console.error("Failed to save trip to backend:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (isLoggedIn) {
+      loadTripFromBackend();
+    }
+  }, [isLoggedIn]);
+
+  const fetchItinerary = async (area, budgetVal, startTimeVal, endTimeVal) => {
+    setIsPlanningLoading(true);
+    setTripError('');
+    try {
+      const start = new Date(startTimeVal);
+      const end = new Date(endTimeVal);
+      const diffTime = Math.abs(end - start);
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) || 1;
+      
+      const budgetCategory = budgetVal < 150 ? 'low' : budgetVal < 500 ? 'medium' : 'high';
+      const travelDate = startTimeVal.split('T')[0];
+
+      const payload = {
+        message: `Plan a ${diffDays} day trip to ${area}`,
+        budget: budgetCategory,
+        duration: `${diffDays} day`,
+        date: travelDate,
+        special_health_condition: "none",
+        language: "English",
+        travel_style: "relaxed"
+      };
+
+      const response = await fetch('http://localhost:8000/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        throw new Error(data.error || 'Failed to fetch itinerary from planning agent');
+      }
+
+      const parsedTrip = JSON.parse(data.reply);
+      setItineraryData(parsedTrip);
+      setHasTrip(true);
+      setHasSavedTrip(true);
+      setShowPlanner(false);
+      setSelectedOption(null);
+      saveTripToBackend(
+        { area, budget: budgetVal, startTime: startTimeVal, endTime: endTimeVal },
+        parsedTrip
+      );
+    } catch (err) {
+      console.error(err);
+      setTripError(err.message || 'Error communicating with planning agent. Make sure port 8000 is active.');
+    } finally {
+      setIsPlanningLoading(false);
+    }
+  };
+
+  const handleTripSubmit = (e) => {
+    e.preventDefault();
+    setTripError('');
+    if (!tripForm.budget || tripForm.budget < 50) {
+      setTripError('Please enter a valid budget ($50 minimum).');
+      return;
+    }
+    if (!tripForm.startTime || !tripForm.endTime) {
+      setTripError('Please select both start and end times.');
+      return;
+    }
+    
+    fetchItinerary(tripForm.area, tripForm.budget, tripForm.startTime, tripForm.endTime);
+  };
+
+  const handleLoginSubmit = async (e) => {
     e.preventDefault();
     setLoginError('');
     
@@ -45,23 +404,58 @@ function App() {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const response = await fetch('http://localhost:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Login failed');
+      }
+      
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      setUser(data.user);
       setIsLoggedIn(true);
-    }, 1200);
+      loadTripFromBackend(data.token);
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleDemoAccess = () => {
-    setEmail('rohan@algo-rhythm.lk');
-    setPassword('ceylon2026');
+  const handleDemoAccess = async () => {
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    setLoginError('');
+    try {
+      const response = await fetch('http://localhost:5000/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: 'rohan@algo-rhythm.lk', password: 'ceylon2026' })
+      });
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Demo login failed');
+      }
+      
+      localStorage.setItem('token', data.token);
+      localStorage.setItem('user', JSON.stringify(data.user));
+      setUser(data.user);
       setIsLoggedIn(true);
-    }, 800);
+      loadTripFromBackend(data.token);
+    } catch (err) {
+      setLoginError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const handleSignupSubmit = (e) => {
+  const handleSignupSubmit = async (e) => {
     e.preventDefault();
     setSignupError('');
 
@@ -83,10 +477,19 @@ function App() {
     }
 
     setIsLoading(true);
-    setTimeout(() => {
-      setIsLoading(false);
+    try {
+      const response = await fetch('http://localhost:5000/api/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: signupName, email: signupEmail, password: signupPassword })
+      });
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Signup failed');
+      }
+      
       setSignupSuccess(true);
-      // Auto-switch to sign in after brief success moment
       setTimeout(() => {
         setSignupSuccess(false);
         setAuthMode('signin');
@@ -96,15 +499,31 @@ function App() {
         setSignupPassword('');
         setSignupConfirmPassword('');
       }, 2000);
-    }, 1400);
+    } catch (err) {
+      setSignupError(err.message);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleLogout = () => {
+    localStorage.removeItem('token');
+    localStorage.removeItem('user');
+    setUser(null);
     setIsLoggedIn(false);
     setEmail('');
     setPassword('');
     setSelectedOption(null);
     setActiveTab('itinerary');
+    setItineraryData(null);
+    setHasTrip(false);
+    setHasSavedTrip(false);
+    setTripForm({
+      area: 'Ella',
+      budget: '',
+      startTime: '',
+      endTime: ''
+    });
   };
 
   const handleSelectOption = (option) => {
@@ -458,29 +877,29 @@ function App() {
         {/* Desktop Header Navigation */}
         <nav className="top-bar-nav">
           <button 
-            className={`top-nav-item ${activeTab === 'itinerary' ? 'active' : ''}`}
-            onClick={() => setActiveTab('itinerary')}
+            className={`top-nav-item ${activeTab === 'itinerary' && !showPlanner ? 'active' : ''}`}
+            onClick={() => { setActiveTab('itinerary'); setShowPlanner(false); }}
           >
             <span className="material-icons">event_note</span>
             <span>Itinerary</span>
           </button>
           <button 
-            className={`top-nav-item ${activeTab === 'map' ? 'active' : ''}`}
-            onClick={() => setActiveTab('map')}
+            className={`top-nav-item ${activeTab === 'map' && !showPlanner ? 'active' : ''}`}
+            onClick={() => { setActiveTab('map'); setShowPlanner(false); }}
           >
             <span className="material-icons">map</span>
             <span>Live Map</span>
           </button>
           <button 
-            className={`top-nav-item ${activeTab === 'assistant' ? 'active' : ''}`}
-            onClick={() => setActiveTab('assistant')}
+            className={`top-nav-item ${activeTab === 'assistant' && !showPlanner ? 'active' : ''}`}
+            onClick={() => { setActiveTab('assistant'); setShowPlanner(false); }}
           >
             <span className="material-icons">translate</span>
             <span>Assistant</span>
           </button>
           <button 
-            className={`top-nav-item ${activeTab === 'profile' ? 'active' : ''}`}
-            onClick={() => setActiveTab('profile')}
+            className={`top-nav-item ${activeTab === 'profile' && !showPlanner ? 'active' : ''}`}
+            onClick={() => { setActiveTab('profile'); setShowPlanner(false); }}
           >
             <span className="material-icons">person</span>
             <span>Profile</span>
@@ -488,405 +907,719 @@ function App() {
         </nav>
 
         <div className="header-right-group">
+          <button 
+            className="plan-trip-header-btn"
+            onClick={() => { setActiveTab('itinerary'); setShowPlanner(true); }}
+          >
+            <span className="material-icons">add_circle</span>
+            <span>{hasTrip ? 'Change Plan' : 'Plan Trip'}</span>
+          </button>
           <div className="agent-active-pill">
             <span className="material-icons" style={{ fontSize: '8px', color: '#00897b' }}>fiber_manual_record</span>
-            AGENT ACTIVE
+            <span>AGENT ACTIVE</span>
           </div>
           <div 
             className="user-avatar" 
-            title="Click to Sign Out" 
+            title={`Logged in as ${user?.name || ''}. Click to Sign Out`} 
             onClick={handleLogout}
             style={{ cursor: 'pointer' }}
           >
-            RF
+            {getInitials(user?.name)}
           </div>
         </div>
       </header>
 
       {/* App Main Content Area */}
       <main className="app-main">
-        
-        {/* Render Tab Contents */}
-        {activeTab === 'itinerary' && (
-          <>
-            {/* Left / Upper Column Group */}
-            <div className="alert-group-left">
+        {showPlanner ? (
+          <div className="trip-form-container">
+            <div className="trip-form-card">
+              <div className="trip-form-header">
+                <span className="material-icons trip-icon">luggage</span>
+                <h2>Plan Your Ceylon Journey</h2>
+                <p>Enter your travel details to generate an agentic real-time itinerary.</p>
+              </div>
               
-              {/* Alert Section (Monitoring Agent) */}
-              <div className="card-section alert-card">
-                <div className="alert-header">
-                  <span className="alert-label">⚠️ ALERT DETECTED</span>
-                  <div className="weather-icon-badge">
-                    <span className="material-icons">thunderstorm</span>
+              <form onSubmit={handleTripSubmit} className="trip-form">
+                <div className="trip-form-grid">
+                  <div className="trip-field-group">
+                    <label htmlFor="trip-area">Destination Area</label>
+                    <div className="trip-input-wrap">
+                      <span className="material-icons trip-input-icon">map</span>
+                      <select
+                        id="trip-area"
+                        value={tripForm.area}
+                        onChange={(e) => setTripForm({ ...tripForm, area: e.target.value })}
+                        required
+                      >
+                        <option value="Ella">Ella (Mountain & Hiking)</option>
+                        <option value="Kandy">Kandy (Cultural & Lake)</option>
+                        <option value="Galle">Galle (Coastal & Historic Fort)</option>
+                        <option value="Colombo">Colombo (Urban & Heritage)</option>
+                      </select>
+                    </div>
+                  </div>
+
+                  <div className="trip-field-group">
+                    <label htmlFor="trip-budget">Trip Budget ($ USD)</label>
+                    <div className="trip-input-wrap">
+                      <span className="material-icons trip-input-icon">payments</span>
+                      <input
+                        id="trip-budget"
+                        type="number"
+                        min="50"
+                        placeholder="e.g. 500"
+                        value={tripForm.budget}
+                        onChange={(e) => setTripForm({ ...tripForm, budget: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="trip-field-group">
+                    <label htmlFor="trip-start">Start Date & Time</label>
+                    <div className="trip-input-wrap">
+                      <span className="material-icons trip-input-icon">today</span>
+                      <input
+                        id="trip-start"
+                        type="datetime-local"
+                        value={tripForm.startTime}
+                        onChange={(e) => setTripForm({ ...tripForm, startTime: e.target.value })}
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="trip-field-group">
+                    <label htmlFor="trip-end">End Date & Time</label>
+                    <div className="trip-input-wrap">
+                      <span className="material-icons trip-input-icon">event</span>
+                      <input
+                        id="trip-end"
+                        type="datetime-local"
+                        value={tripForm.endTime}
+                        onChange={(e) => setTripForm({ ...tripForm, endTime: e.target.value })}
+                        required
+                      />
+                    </div>
                   </div>
                 </div>
-                <h3>Heavy Downpour in Ella</h3>
-                <p>Severe weather causing 45+ min delays on the Main Line rail and treacherous trail conditions.</p>
-              </div>
 
-              {/* Impact Section */}
-              <div className="card-section impact-card">
-                <div className="card-title-row">
-                  <span className="material-icons" style={{ color: '#ef4444' }}>block</span>
-                  <h2>Impact</h2>
-                </div>
-                <div className="activity-horizontal-card">
-                  <div className="activity-icon-box">
-                    <span className="material-icons">landscape</span>
-                  </div>
-                  <div className="activity-meta">
-                    <h4>Little Adam's Peak Hike</h4>
-                    <span>Day 3 • Ella, Sri Lanka</span>
-                  </div>
-                </div>
-                <div className="status-warning-row">
-                  <span className="material-icons" style={{ fontSize: '16px' }}>cancel</span>
-                  <span>Compromised: Trail Safety Warning</span>
-                </div>
-              </div>
+                {tripError && <div className="auth-error">{tripError}</div>}
 
-              {/* Quick Language Snippet */}
-              <div className="card-section language-card compact-lang-widget">
-                <div className="card-title-row">
-                  <span className="material-icons">g_translate</span>
-                  <h2>Transit Assistant</h2>
-                </div>
-                <p style={{ fontSize: '12px', opacity: 0.9, margin: '0 0 10px 0' }}>Need transport to the alternative? Use this preset:</p>
-                <div className="language-bubble">
-                  <span className="lang-label">Sinhala Pronunciation</span>
-                  <span className="lang-text pronunciation" style={{ color: '#fff', fontSize: '14px' }}>
-                    "Ivum pihum pan-thi-yata yan-na kee-yada?"
-                  </span>
-                </div>
-                <button 
-                  className={`play-audio-btn ${isPlayingAudio ? 'playing' : ''}`}
-                  onClick={() => handlePlayAudio("Ivum pihum pan-thi-yata yan-na kee-yada")}
-                >
-                  <span className="material-icons">{isPlayingAudio ? 'volume_up' : 'volume_mute'}</span>
-                  Play Audio
-                </button>
-              </div>
-
-            </div>
-
-            {/* Right / Lower Column Group */}
-            <div className="alternatives-group-right">
-              
-              {/* Alternative Paths Section (Replanning Agent) */}
-              <div className="card-section">
-                <div className="card-title-row">
-                  <span className="material-icons" style={{ color: '#005f56' }}>alt_route</span>
-                  <h2>Alternative Paths</h2>
-                </div>
-                
-                <div className="options-grid">
-                  
-                  {/* Option A Card */}
-                  <div 
-                    className={`option-card ${selectedOption === 'A' ? 'selected' : ''}`}
-                    onClick={() => handleSelectOption('A')}
+                <div className="trip-form-actions">
+                  <button type="submit" className="trip-submit-btn">
+                    <span className="material-icons">auto_awesome</span> {hasTrip ? 'Update Itinerary' : 'Generate Intelligent Itinerary'}
+                  </button>
+                  <button 
+                    type="button" 
+                    className="trip-cancel-btn" 
+                    onClick={() => {
+                      setShowPlanner(false);
+                      setTripError('');
+                    }}
                   >
-                    <div className="option-image-container">
-                      <img src="/cooking_class.png" alt="Indoor Cooking Class" className="option-image" />
-                      <span className="option-badge">The Fast Track</span>
-                      <span className="option-meta-badge">ETA 10:30 AM</span>
-                    </div>
-                    <div className="option-body">
-                      <h3>Indoor Cooking Class</h3>
-                      <p>5-min Tuk-Tuk transit. Stay warm inside a local kitchen learning to cook authentic rice and curry dishes.</p>
-                      {selectedOption === 'A' && (
-                        <div className="selection-tick">
-                          <span className="material-icons">check_circle</span> Selected Alternative
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Option B Card */}
-                  <div 
-                    className={`option-card ${selectedOption === 'B' ? 'selected' : ''}`}
-                    onClick={() => handleSelectOption('B')}
-                  >
-                    <div className="option-image-container">
-                      <img src="/waterfall.png" alt="Private Waterfall Tour" className="option-image" />
-                      <span className="option-badge">The Scenic Detour</span>
-                      <span className="option-meta-badge">2.5 Hours</span>
-                    </div>
-                    <div className="option-body">
-                      <h3>Private Waterfall Tour</h3>
-                      <p>View Ravana Falls safely from the protection of a covered tourist vehicle. Includes local snacks and tea.</p>
-                      {selectedOption === 'B' && (
-                        <div className="selection-tick">
-                          <span className="material-icons">check_circle</span> Selected Alternative
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
+                    <span className="material-icons">arrow_back</span> Back to Dashboard
+                  </button>
                 </div>
-              </div>
-
-            </div>
-          </>
-        )}
-
-        {activeTab === 'map' && (
-          <div className="tab-map-content full-width-layout">
-            <div className="card-section map-visualizer-card">
-              <div className="card-title-row">
-                <span className="material-icons" style={{ color: '#00897b' }}>navigation</span>
-                <h2>Ella Live Travel Map</h2>
-              </div>
-              <div className="map-view-box">
-                {/* SVG Mock Map of Ella, Sri Lanka with tracks and routes */}
-                <svg viewBox="0 0 400 300" className="sri-lanka-map-svg">
-                  <rect width="400" height="300" rx="12" fill="#e8f4f0" />
-                  
-                  {/* Hills/Forest accents */}
-                  <path d="M 50,220 Q 80,180 120,210 T 190,190 T 260,220" fill="none" stroke="#d0e8e0" strokeWidth="6" />
-                  <path d="M 220,130 Q 250,90 290,120 T 360,100" fill="none" stroke="#d0e8e0" strokeWidth="6" />
-                  
-                  {/* Scenic Railway Main Line (Blocked sector) */}
-                  <path d="M 20,250 Q 150,200 200,120 T 320,40" fill="none" stroke="#94a3b8" strokeWidth="4" strokeDasharray="6,4" />
-                  
-                  {/* Blocked sector red overlay */}
-                  <path d="M 120,180 Q 150,150 200,120" fill="none" stroke="#ef4444" strokeWidth="6" strokeDasharray="3,3" />
-                  <circle cx="160" cy="150" r="10" fill="#ef4444" opacity="0.3" className="pulse-circle" />
-                  <circle cx="160" cy="150" r="4" fill="#ef4444" />
-                  
-                  {/* Alternative paths lines */}
-                  {/* Option A path: Green line to Cooking Class */}
-                  <path 
-                    d="M 160,150 Q 120,110 90,120" 
-                    fill="none" 
-                    stroke={selectedOption === 'A' ? '#00897b' : '#94a3b8'} 
-                    strokeWidth={selectedOption === 'A' ? '4' : '2'} 
-                    strokeDasharray={selectedOption === 'A' ? 'none' : '4,4'}
-                  />
-                  {/* Option B path: Green/teal line to Waterfall */}
-                  <path 
-                    d="M 160,150 Q 220,180 270,160" 
-                    fill="none" 
-                    stroke={selectedOption === 'B' ? '#00897b' : '#94a3b8'} 
-                    strokeWidth={selectedOption === 'B' ? '4' : '2'} 
-                    strokeDasharray={selectedOption === 'B' ? 'none' : '4,4'}
-                  />
-                  
-                  {/* Location Points */}
-                  {/* Ella Town Start Point */}
-                  <circle cx="160" cy="150" r="5" fill="#0f172a" />
-                  <text x="170" y="154" fontSize="10" fontWeight="bold" fill="#0f172a">Ella Town (You)</text>
-                  
-                  {/* Weather Disruption Marker */}
-                  <text x="175" y="115" fontSize="8" fontWeight="bold" fill="#b91c1c">⚠️ Rail Blocked</text>
-
-                  {/* Option A point: Cooking Class */}
-                  <circle cx="90" cy="120" r="6" fill={selectedOption === 'A' ? '#00897b' : '#64748b'} />
-                  <text x="40" y="105" fontSize="9" fontWeight="bold" fill="#334155">Option A: Cooking Class</text>
-
-                  {/* Option B point: Waterfall */}
-                  <circle cx="270" cy="160" r="6" fill={selectedOption === 'B' ? '#00897b' : '#64748b'} />
-                  <text x="260" y="185" fontSize="9" fontWeight="bold" fill="#334155">Option B: Ravana Falls</text>
-                </svg>
-              </div>
-              <div className="map-legend">
-                <div className="legend-item"><span className="dot blocked"></span> Rail Disruption Area</div>
-                <div className="legend-item"><span className="dot selected"></span> Active Route</div>
-                <div className="legend-item"><span className="dot unselected"></span> Suggested Alternatives</div>
-              </div>
+              </form>
             </div>
           </div>
-        )}
+        ) : (
+          (() => {
+            const activeDest = destinationData[tripForm.area] || destinationData.Ella;
+            return (
+              <>
+                {activeTab === 'itinerary' && (
+                  <>
+                    {!hasTrip ? (
+                      <div className="empty-itinerary-card" style={{ maxWidth: '650px', margin: '24px auto' }}>
+                        <span className="material-icons empty-icon">explore</span>
+                        <h3>No Active Trip Planned</h3>
+                        <p>Select one of our popular pre-designed Ceylon plans below or create a custom journey to experience real-time self-healing routing.</p>
+                        
+                        <button className="plan-journey-btn" onClick={() => setShowPlanner(true)} style={{ marginBottom: '24px' }}>
+                          <span className="material-icons">add_circle</span> Plan Custom Journey
+                        </button>
 
-        {activeTab === 'assistant' && (
-          <div className="tab-assistant-content full-width-layout">
-            <div className="card-section assistant-hub-card">
-              <div className="card-title-row">
-                <span className="material-icons" style={{ color: '#00897b' }}>translate</span>
-                <h2>Language Agent Assistant</h2>
-              </div>
-              
-              {/* Category filters */}
-              <div className="category-chips">
-                <button 
-                  className={`chip-btn ${assistantCategory === 'all' ? 'active' : ''}`}
-                  onClick={() => setAssistantCategory('all')}
-                >
-                  All Phrases
-                </button>
-                <button 
-                  className={`chip-btn ${assistantCategory === 'transit' ? 'active' : ''}`}
-                  onClick={() => setAssistantCategory('transit')}
-                >
-                  Transit
-                </button>
-                <button 
-                  className={`chip-btn ${assistantCategory === 'dining' ? 'active' : ''}`}
-                  onClick={() => setAssistantCategory('dining')}
-                >
-                  Dining
-                </button>
-                <button 
-                  className={`chip-btn ${assistantCategory === 'emergency' ? 'active' : ''}`}
-                  onClick={() => setAssistantCategory('emergency')}
-                >
-                  Emergency
-                </button>
-              </div>
+                        <div style={{ width: '100%', borderTop: '1px solid #cbd5e1', paddingTop: '20px' }}>
+                          <h4 style={{ margin: '0 0 16px 0', color: 'var(--text-dark)', fontSize: '16px' }}>Select and Add a Travel Plan</h4>
+                          <div className="plans-selection-grid" style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+                            gap: '16px',
+                            width: '100%'
+                          }}>
+                            {Object.keys(destinationData).map((destKey) => {
+                              const dest = destinationData[destKey];
+                              return (
+                                <div key={destKey} className="preset-plan-card" style={{
+                                  border: '1px solid #e2e8f0',
+                                  borderRadius: '12px',
+                                  padding: '16px',
+                                  textAlign: 'left',
+                                  backgroundColor: '#f8fafc',
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  justifyContent: 'space-between',
+                                  boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
+                                }}>
+                                  <div>
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--primary-emerald)', fontWeight: 'bold', marginBottom: '8px' }}>
+                                      <span className="material-icons" style={{ fontSize: '18px' }}>place</span>
+                                      {destKey} Adventure
+                                    </div>
+                                    <p style={{ fontSize: '12px', color: 'var(--text-medium)', margin: '0 0 12px 0', lineHeight: '1.4' }}>
+                                      {destKey === 'Ella' && "Explore cascading waterfalls, Nine Arch Bridge, and scenic hiking trails."}
+                                      {destKey === 'Kandy' && "Immerse in cultural heritage, temple of the tooth relic, and lake walks."}
+                                      {destKey === 'Galle' && "Stroll historic fort ramparts, colonial streets, and scenic snorkeling reefs."}
+                                      {destKey === 'Colombo' && "Enjoy coastal street food, historic museums, and Ceylonese urban culture."}
+                                    </p>
+                                  </div>
+                                  <button 
+                                    className="plan-journey-btn" 
+                                    style={{ width: '100%', fontSize: '12px', padding: '8px 12px', marginTop: '8px' }}
+                                    onClick={() => {
+                                      const start = new Date();
+                                      const end = new Date();
+                                      end.setDate(end.getDate() + 3);
+                                      
+                                      const startStr = start.toISOString().slice(0, 16);
+                                      const endStr = end.toISOString().slice(0, 16);
+                                      
+                                      setTripForm({
+                                        area: destKey,
+                                        startTime: startStr,
+                                        endTime: endStr,
+                                        budget: '500'
+                                      });
+                                      
+                                      fetchItinerary(destKey, 500, startStr, endStr);
+                                    }}
+                                  >
+                                    <span className="material-icons" style={{ fontSize: '14px' }}>check_circle</span> Add {destKey} Plan
+                                  </button>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <>
+                        <div className="trip-banner-card">
+                          <div className="trip-banner-info">
+                            <div className="trip-banner-title">
+                              <span className="material-icons">navigation</span>
+                              <span>Active Trip to <strong>{tripForm.area}</strong></span>
+                            </div>
+                            <div className="trip-banner-details">
+                              <span>
+                                <span className="material-icons">schedule</span>
+                                {new Date(tripForm.startTime).toLocaleString()} - {new Date(tripForm.endTime).toLocaleString()}
+                              </span>
+                              <span className="divider-dot">•</span>
+                              <span>
+                                <span className="material-icons">payments</span>
+                                Budget: ${tripForm.budget}
+                              </span>
+                            </div>
+                          </div>
+                          <button className="trip-modify-btn" onClick={() => setShowPlanner(true)}>
+                            <span className="material-icons">edit</span> Edit Details
+                          </button>
+                        </div>
 
-              {/* Translation Deck */}
-              <div className="phrases-grid">
-                {presets
-                  .filter(p => assistantCategory === 'all' || p.category === assistantCategory)
-                  .map(phrase => (
-                    <div key={phrase.id} className="phrase-card">
-                      <div className="phrase-header">
-                        <span className="category-label">{phrase.category}</span>
-                        <button 
-                          className="play-speaker-btn"
-                          onClick={() => handlePlayAudio(phrase.pronunciation)}
-                        >
-                          <span className="material-icons">volume_up</span>
+                        {/* Left / Upper Column Group */}
+                        <div className="alert-group-left">
+                          
+                          {/* Alert Section (Monitoring Agent) */}
+                          <div className="card-section alert-card">
+                            <div className="alert-header">
+                              <span className="alert-label">⚠️ ALERT DETECTED</span>
+                              <div className="weather-icon-badge">
+                                <span className="material-icons">{activeDest.alertIcon}</span>
+                              </div>
+                            </div>
+                            <h3>{activeDest.alertTitle}</h3>
+                            <p>{activeDest.alertText}</p>
+                          </div>
+
+                          {/* Impact Section */}
+                          <div className="card-section impact-card">
+                            <div className="card-title-row">
+                              <span className="material-icons" style={{ color: '#ef4444' }}>block</span>
+                              <h2>Impact</h2>
+                            </div>
+                            <div className="activity-horizontal-card">
+                              <div className="activity-icon-box">
+                                <span className="material-icons">landscape</span>
+                              </div>
+                              <div className="activity-meta">
+                                <h4>{activeDest.impactTitle}</h4>
+                                <span>Day 3 • {tripForm.area}, Sri Lanka</span>
+                              </div>
+                            </div>
+                            <div className="status-warning-row">
+                              <span className="material-icons" style={{ fontSize: '16px' }}>cancel</span>
+                              <span>{activeDest.impactStatus}</span>
+                            </div>
+                          </div>
+
+                          {/* Quick Language Snippet */}
+                          <div className="card-section language-card compact-lang-widget">
+                            <div className="card-title-row">
+                              <span className="material-icons">g_translate</span>
+                              <h2>Transit Assistant</h2>
+                            </div>
+                            <p style={{ fontSize: '12px', opacity: 0.9, margin: '0 0 10px 0' }}>Need transport to the alternative? Use this preset:</p>
+                            <div className="language-bubble">
+                              <span className="lang-label">Sinhala Pronunciation</span>
+                              <span className="lang-text pronunciation" style={{ color: '#fff', fontSize: '14px' }}>
+                                "Ivum pihum pan-thi-yata yan-na kee-yada?"
+                              </span>
+                            </div>
+                            <button 
+                              className={`play-audio-btn ${isPlayingAudio ? 'playing' : ''}`}
+                              onClick={() => handlePlayAudio("Ivum pihum pan-thi-yata yan-na kee-yada")}
+                            >
+                              <span className="material-icons">{isPlayingAudio ? 'volume_up' : 'volume_mute'}</span>
+                              Play Audio
+                            </button>
+                          </div>
+
+                        </div>
+
+                        {/* Right / Lower Column Group */}
+                        <div className="alternatives-group-right">
+                          
+                          {/* Alternative Paths Section (Replanning Agent) */}
+                          <div className="card-section">
+                            <div className="card-title-row">
+                              <span className="material-icons" style={{ color: '#005f56' }}>alt_route</span>
+                              <h2>Alternative Paths</h2>
+                            </div>
+                            
+                            <div className="options-grid">
+                              
+                              {/* Option A Card */}
+                              <div 
+                                className={`option-card ${selectedOption === 'A' ? 'selected' : ''}`}
+                                onClick={() => handleSelectOption('A')}
+                              >
+                                <div className="option-image-container">
+                                  <img src={activeDest.altImgA} alt={activeDest.altTitleA} className="option-image" />
+                                  <span className="option-badge">{activeDest.altBadgeA}</span>
+                                  <span className="option-meta-badge">{activeDest.altMetaA}</span>
+                                </div>
+                                <div className="option-body">
+                                  <h3>{activeDest.altTitleA}</h3>
+                                  <p>{activeDest.altDescA}</p>
+                                  {selectedOption === 'A' && (
+                                    <div className="selection-tick">
+                                      <span className="material-icons">check_circle</span> Selected Alternative
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Option B Card */}
+                              <div 
+                                className={`option-card ${selectedOption === 'B' ? 'selected' : ''}`}
+                                onClick={() => handleSelectOption('B')}
+                              >
+                                <div className="option-image-container">
+                                  <img src={activeDest.altImgB} alt={activeDest.altTitleB} className="option-image" />
+                                  <span className="option-badge">{activeDest.altBadgeB}</span>
+                                  <span className="option-meta-badge">{activeDest.altMetaB}</span>
+                                </div>
+                                <div className="option-body">
+                                  <h3>{activeDest.altTitleB}</h3>
+                                  <p>{activeDest.altDescB}</p>
+                                  {selectedOption === 'B' && (
+                                    <div className="selection-tick">
+                                      <span className="material-icons">check_circle</span> Selected Alternative
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                            </div>
+                          </div>
+
+                          {/* RENDER THE DYNAMIC ITINERARY HERE */}
+                          {itineraryData && itineraryData.trip && (
+                            <div className="dynamic-itinerary-container full-width-layout" style={{ 
+                              marginTop: '32px',
+                              gridColumn: '1 / -1',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '20px'
+                            }}>
+                              <h3 style={{ 
+                                color: 'var(--text-dark)', 
+                                marginBottom: '8px', 
+                                display: 'flex', 
+                                alignItems: 'center', 
+                                gap: '8px',
+                                fontSize: '20px',
+                                fontWeight: '700'
+                              }}>
+                                <span className="material-icons" style={{ color: 'var(--teal-accent)' }}>map</span>
+                                Your Dynamic Ceylon Route
+                              </h3>
+                              
+                              {itineraryData.trip.map((dayData, dayIdx) => (
+                                <div key={dayIdx} className="itinerary-day-section" style={{
+                                  marginBottom: '16px',
+                                  background: '#ffffff',
+                                  borderRadius: '16px',
+                                  padding: '24px',
+                                  boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
+                                  borderLeft: '5px solid var(--teal-accent)'
+                                }}>
+                                  <h4 style={{ 
+                                    margin: '0 0 16px 0', 
+                                    fontSize: '18px', 
+                                    color: 'var(--teal-accent)', 
+                                    display: 'flex', 
+                                    alignItems: 'center',
+                                    justifyContent: 'space-between'
+                                  }}>
+                                    <span>Day {dayData.day} - {dayData.city}</span>
+                                    <span style={{ 
+                                      fontSize: '12px', 
+                                      background: '#e6f2f0', 
+                                      padding: '4px 10px', 
+                                      borderRadius: '12px', 
+                                      color: 'var(--teal-accent)',
+                                      fontWeight: '700'
+                                    }}>
+                                      {dayData.places.length} Attractions
+                                    </span>
+                                  </h4>
+                                  
+                                  <div className="day-places-timeline" style={{ 
+                                    position: 'relative', 
+                                    paddingLeft: '20px', 
+                                    borderLeft: '2px dashed #cbd5e1', 
+                                    marginLeft: '10px' 
+                                  }}>
+                                    {dayData.places.map((place, placeIdx) => (
+                                      <div key={placeIdx} className="timeline-place-item" style={{
+                                        position: 'relative',
+                                        marginBottom: '24px',
+                                        background: '#f8fafc',
+                                        borderRadius: '12px',
+                                        padding: '18px',
+                                        border: '1px solid #e2e8f0',
+                                        transition: 'all 0.2s ease'
+                                      }}>
+                                        {/* Timeline Dot */}
+                                        <div style={{
+                                          position: 'absolute',
+                                          left: '-27px',
+                                          top: '22px',
+                                          width: '12px',
+                                          height: '12px',
+                                          borderRadius: '50%',
+                                          background: 'var(--teal-accent)',
+                                          border: '3px solid #ffffff',
+                                          boxShadow: '0 0 0 2px var(--teal-accent)'
+                                        }}></div>
+                                        
+                                        {/* Header Info */}
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: '12px', marginBottom: '8px' }}>
+                                          <div>
+                                            <h5 style={{ margin: '0 0 6px 0', fontSize: '16px', color: '#0f172a', fontWeight: '700' }}>{place.name}</h5>
+                                            <span style={{
+                                              fontSize: '11px',
+                                              background: '#f1f5f9',
+                                              color: '#475569',
+                                              padding: '2px 8px',
+                                              borderRadius: '10px',
+                                              fontWeight: '600',
+                                              display: 'inline-block'
+                                            }}>{place.type}</span>
+                                          </div>
+                                          <div style={{ textAlign: 'right', fontSize: '12px', color: '#64748b', lineHeight: '1.4' }}>
+                                            <div>Duration: <strong>{place.estimatedVisitDuration}</strong></div>
+                                            <div>Ticket: <strong>{place.entryFee}</strong></div>
+                                          </div>
+                                        </div>
+                                        
+                                        <p style={{ fontSize: '13px', color: '#475569', margin: '8px 0', lineHeight: '1.5' }}>
+                                          {place.description}
+                                        </p>
+                                        
+                                        {/* Details Grid */}
+                                        <div style={{
+                                          display: 'grid',
+                                          gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+                                          gap: '12px',
+                                          marginTop: '12px',
+                                          paddingTop: '12px',
+                                          borderTop: '1px solid #e2e8f0',
+                                          fontSize: '12px',
+                                          color: '#64748b'
+                                        }}>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <span className="material-icons" style={{ fontSize: '14px' }}>access_time</span>
+                                            Hours: {place.openingTime} - {place.closingTime}
+                                          </div>
+                                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                            <span className="material-icons" style={{ fontSize: '14px' }}>wb_sunny</span>
+                                            Climate: {place.climate}
+                                          </div>
+                                          {place.howToReach && (
+                                            <div style={{ gridColumn: '1 / -1', background: '#f1f5f9', padding: '8px 12px', borderRadius: '8px', color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                                              <span className="material-icons" style={{ fontSize: '16px', color: 'var(--teal-accent)' }}>directions_car</span>
+                                              <span>How to reach: <strong>{place.howToReach.mode}</strong> (Takes {place.howToReach.estimatedTime}, Cost: {place.howToReach.estimatedCost})</span>
+                                            </div>
+                                          )}
+                                        </div>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+
+                        </div>
+                      </>
+                    )}
+                  </>
+                )}
+
+                {activeTab === 'map' && (
+                  <div className="tab-map-content full-width-layout">
+                    {!hasTrip && !userLocation ? (
+                      <div className="empty-map-state">
+                        <span className="material-icons empty-icon">map</span>
+                        <h3>Live Map Locked</h3>
+                        <p>Please plan a trip or enable browser location services to view the live map.</p>
+                        <button className="plan-journey-btn" onClick={() => { setActiveTab('itinerary'); setShowPlanner(true); }}>
+                          <span className="material-icons">add_circle</span> Plan Your Journey
                         </button>
                       </div>
-                      <h4>{phrase.english}</h4>
-                      <p className="sinhala-script">{phrase.sinhala}</p>
-                      <p className="sinhala-pronounce">"{phrase.pronunciation}"</p>
+                    ) : (
+                      <div className="card-section map-visualizer-card">
+                        <div className="card-title-row">
+                          <span className="material-icons" style={{ color: '#00897b' }}>navigation</span>
+                          <h2>{hasTrip ? `${tripForm.area} Live Travel Map` : 'Live Travel Map'}</h2>
+                        </div>
+                        <div className="map-view-box">
+                          <div ref={mapRef} style={{ width: '100vw', height: '100%', position: 'relative', outlineStyle: 'none' }}></div>
+                        </div>
+                        <div className="map-legend">
+                          {userLocation && (
+                            <div className="legend-item"><span className="dot user-loc-legend"></span> You Are Here</div>
+                          )}
+                          {hasTrip && (
+                            <div className="legend-item"><span className="dot selected"></span> Planned Stops</div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {activeTab === 'assistant' && (
+                  <div className="tab-assistant-content full-width-layout">
+                    <div className="card-section assistant-hub-card">
+                      <div className="card-title-row">
+                        <span className="material-icons" style={{ color: '#00897b' }}>translate</span>
+                        <h2>Language Agent Assistant</h2>
+                      </div>
+                      
+                      {/* Category filters */}
+                      <div className="category-chips">
+                        <button 
+                          className={`chip-btn ${assistantCategory === 'all' ? 'active' : ''}`}
+                          onClick={() => setAssistantCategory('all')}
+                        >
+                          All Phrases
+                        </button>
+                        <button 
+                          className={`chip-btn ${assistantCategory === 'transit' ? 'active' : ''}`}
+                          onClick={() => setAssistantCategory('transit')}
+                        >
+                          Transit
+                        </button>
+                        <button 
+                          className={`chip-btn ${assistantCategory === 'dining' ? 'active' : ''}`}
+                          onClick={() => setAssistantCategory('dining')}
+                        >
+                          Dining
+                        </button>
+                        <button 
+                          className={`chip-btn ${assistantCategory === 'emergency' ? 'active' : ''}`}
+                          onClick={() => setAssistantCategory('emergency')}
+                        >
+                          Emergency
+                        </button>
+                      </div>
+
+                      {/* Translation Deck */}
+                      <div className="phrases-grid">
+                        {presets
+                          .filter(p => assistantCategory === 'all' || p.category === assistantCategory)
+                          .map(phrase => (
+                            <div key={phrase.id} className="phrase-card">
+                              <div className="phrase-header">
+                                <span className="category-label">{phrase.category}</span>
+                                <button 
+                                  className="play-speaker-btn"
+                                  onClick={() => handlePlayAudio(phrase.pronunciation)}
+                                >
+                                  <span className="material-icons">volume_up</span>
+                                </button>
+                              </div>
+                              <h4>{phrase.english}</h4>
+                              <p className="sinhala-script">{phrase.sinhala}</p>
+                              <p className="sinhala-pronounce">"{phrase.pronunciation}"</p>
+                            </div>
+                          ))}
+                      </div>
+
+                      {/* Custom translation box */}
+                      <div className="custom-translator-section">
+                        <h3>Custom Phrase translator</h3>
+                        <form onSubmit={handleCustomTranslate} className="translate-form-box">
+                          <input 
+                            type="text" 
+                            placeholder="Type English phrase (e.g. train, water, room, thank you)..." 
+                            value={customTranslationText}
+                            onChange={(e) => setCustomTranslationText(e.target.value)}
+                          />
+                          <button type="submit" className="translate-action-btn">Translate</button>
+                        </form>
+
+                        {translatedText && (
+                          <div className="translation-result-box">
+                            <span className="lang-label">Translation result</span>
+                            <h4>{translatedText}</h4>
+                            <p className="sinhala-script" style={{ color: '#005f56', fontSize: '18px' }}>{translatedSinhala}</p>
+                            <p className="sinhala-pronounce" style={{ fontSize: '13px' }}>"{translatedPronunciation}"</p>
+                            <button 
+                              className="play-audio-btn" 
+                              style={{ marginTop: '8px' }}
+                              onClick={() => handlePlayAudio(translatedPronunciation)}
+                            >
+                              <span className="material-icons">volume_mute</span> Play Translation
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  ))}
-              </div>
+                  </div>
+                )}
 
-              {/* Custom translation box */}
-              <div className="custom-translator-section">
-                <h3>Custom Phrase translator</h3>
-                <form onSubmit={handleCustomTranslate} className="translate-form-box">
-                  <input 
-                    type="text" 
-                    placeholder="Type English phrase (e.g. train, water, room, thank you)..." 
-                    value={customTranslationText}
-                    onChange={(e) => setCustomTranslationText(e.target.value)}
-                  />
-                  <button type="submit" className="translate-action-btn">Translate</button>
-                </form>
+                {activeTab === 'profile' && (
+                  <div className="tab-profile-content full-width-layout">
+                    
+                    {/* Traveler Card */}
+                    <div className="card-section traveler-info-card">
+                      <div className="profile-hero-row">
+                        <div className="profile-big-avatar">{getInitials(user?.name)}</div>
+                        <div className="profile-name-meta">
+                          <h3>{user?.name || 'Rohan Fernando'}</h3>
+                          <span className="traveler-level-badge">Eco-Explorer</span>
+                          <p>{user?.email || 'rohan@algo-rhythm.lk'}</p>
+                        </div>
+                      </div>
+                      <div className="profile-stats-grid">
+                        <div className="stat-box">
+                          <span className="stat-val">{hasTrip ? tripForm.area : 'None'}</span>
+                          <span className="stat-lbl">Location</span>
+                        </div>
+                        <div className="stat-box">
+                          <span className="stat-val">{hasTrip ? 'Active' : 'No Trip'}</span>
+                          <span className="stat-lbl">Agent State</span>
+                        </div>
+                        <div className="stat-box">
+                          <span className="stat-val">Sri Lanka</span>
+                          <span className="stat-lbl">Country</span>
+                        </div>
+                      </div>
+                    </div>
 
-                {translatedText && (
-                  <div className="translation-result-box">
-                    <span className="lang-label">Translation result</span>
-                    <h4>{translatedText}</h4>
-                    <p className="sinhala-script" style={{ color: '#005f56', fontSize: '18px' }}>{translatedSinhala}</p>
-                    <p className="sinhala-pronounce" style={{ fontSize: '13px' }}>"{translatedPronunciation}"</p>
-                    <button 
-                      className="play-audio-btn" 
-                      style={{ marginTop: '8px' }}
-                      onClick={() => handlePlayAudio(translatedPronunciation)}
-                    >
-                      <span className="material-icons">volume_mute</span> Play Translation
+                    {/* Travel Preferences */}
+                    <div className="card-section preferences-card">
+                      <div className="card-title-row">
+                        <span className="material-icons" style={{ color: '#00897b' }}>tune</span>
+                        <h2>Travel Preferences</h2>
+                      </div>
+                      <div className="preferences-list">
+                        <div className="preference-item">
+                          <span className="pref-label">Transit Mode</span>
+                          <span className="pref-value">Tuk-Tuk & Train (Scenic Class)</span>
+                        </div>
+                        <div className="preference-item">
+                          <span className="pref-label">Dietary</span>
+                          <span className="pref-value">Traditional Ceylonese (Non-spicy alternate)</span>
+                        </div>
+                        <div className="preference-item">
+                          <span className="pref-label">Temple Dress code</span>
+                          <span className="pref-value">Strict Custom Dress Adherence</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Travel Permits & Tickets */}
+                    <div className="card-section permits-card">
+                      <div className="card-title-row">
+                        <span className="material-icons" style={{ color: '#00897b' }}>assignment</span>
+                        <h2>Permits & Reservations</h2>
+                      </div>
+                      <div className="permits-list">
+                        <div className="permit-item">
+                          <div className="permit-info">
+                            <h5>Sri Lanka ETA Electronic Visa</h5>
+                            <p>Expiry: 30 Dec 2026</p>
+                          </div>
+                          <span className="status-badge active">Approved</span>
+                        </div>
+                        <div className="permit-item">
+                          <div className="permit-info">
+                            <h5>{hasTrip ? tripForm.area : 'Travel'} Transit Pass</h5>
+                            <p>{hasTrip ? 'Reserved Access Ticket' : 'No active pass'}</p>
+                          </div>
+                          <span className={`status-badge ${hasTrip ? 'alert' : 'idle'}`}>
+                            {hasTrip ? 'Suspended' : 'Idle'}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Emergency Support Contacts */}
+                    <div className="card-section emergency-contacts-card">
+                      <div className="card-title-row">
+                        <span className="material-icons" style={{ color: '#ef4444' }}>emergency</span>
+                        <h2>Emergency Support</h2>
+                      </div>
+                      <div className="contacts-grid">
+                        <div className="contact-item">
+                          <h5>Tourist Police</h5>
+                          <p>Dial 1912</p>
+                        </div>
+                        <div className="contact-item">
+                          <h5>Local {hasTrip ? tripForm.area : 'Emergency'} Guide</h5>
+                          <p>+94 77 123 4567</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Logout button */}
+                    <button className="profile-logout-btn" onClick={handleLogout}>
+                      <span className="material-icons">logout</span> Sign Out
                     </button>
                   </div>
                 )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {activeTab === 'profile' && (
-          <div className="tab-profile-content full-width-layout">
-            
-            {/* Traveler Card */}
-            <div className="card-section traveler-info-card">
-              <div className="profile-hero-row">
-                <div className="profile-big-avatar">RF</div>
-                <div className="profile-name-meta">
-                  <h3>Rohan Fernando</h3>
-                  <span className="traveler-level-badge">Eco-Explorer</span>
-                  <p>rohan@algo-rhythm.lk</p>
-                </div>
-              </div>
-              <div className="profile-stats-grid">
-                <div className="stat-box">
-                  <span className="stat-val">Ella</span>
-                  <span className="stat-lbl">Location</span>
-                </div>
-                <div className="stat-box">
-                  <span className="stat-val">Active</span>
-                  <span className="stat-lbl">Agent State</span>
-                </div>
-                <div className="stat-box">
-                  <span className="stat-val">Sri Lanka</span>
-                  <span className="stat-lbl">Country</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Travel Preferences */}
-            <div className="card-section preferences-card">
-              <div className="card-title-row">
-                <span className="material-icons" style={{ color: '#00897b' }}>tune</span>
-                <h2>Travel Preferences</h2>
-              </div>
-              <div className="preferences-list">
-                <div className="preference-item">
-                  <span className="pref-label">Transit Mode</span>
-                  <span className="pref-value">Tuk-Tuk & Train (Scenic Class)</span>
-                </div>
-                <div className="preference-item">
-                  <span className="pref-label">Dietary</span>
-                  <span className="pref-value">Traditional Ceylonese (Non-spicy alternate)</span>
-                </div>
-                <div className="preference-item">
-                  <span className="pref-label">Temple Dress code</span>
-                  <span className="pref-value">Strict Custom Dress Adherence</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Travel Permits & Tickets */}
-            <div className="card-section permits-card">
-              <div className="card-title-row">
-                <span className="material-icons" style={{ color: '#00897b' }}>assignment</span>
-                <h2>Permits & Reservations</h2>
-              </div>
-              <div className="permits-list">
-                <div className="permit-item">
-                  <div className="permit-info">
-                    <h5>Sri Lanka ETA Electronic Visa</h5>
-                    <p>Expiry: 30 Dec 2026</p>
-                  </div>
-                  <span className="status-badge active">Approved</span>
-                </div>
-                <div className="permit-item">
-                  <div className="permit-info">
-                    <h5>Ella-Kandy Main Line Train Pass</h5>
-                    <p>Reserved Carriage 2, Seat 14</p>
-                  </div>
-                  <span className="status-badge alert">Suspended</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Emergency Support Contacts */}
-            <div className="card-section emergency-contacts-card">
-              <div className="card-title-row">
-                <span className="material-icons" style={{ color: '#ef4444' }}>emergency</span>
-                <h2>Emergency Support</h2>
-              </div>
-              <div className="contacts-grid">
-                <div className="contact-item">
-                  <h5>Tourist Police</h5>
-                  <p>Dial 1912</p>
-                </div>
-                <div className="contact-item">
-                  <h5>Local Ella Guide</h5>
-                  <p>+94 77 123 4567</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Logout button */}
-            <button className="profile-logout-btn" onClick={handleLogout}>
-              <span className="material-icons">logout</span> Sign Out
-            </button>
-          </div>
+              </>
+            );
+          })()
         )}
 
       </main>
@@ -902,34 +1635,56 @@ function App() {
       {/* Navigation (BottomNavBar) */}
       <nav className="bottom-nav-bar">
         <div 
-          className={`nav-item ${activeTab === 'itinerary' ? 'active' : ''}`}
-          onClick={() => setActiveTab('itinerary')}
+          className={`nav-item ${activeTab === 'itinerary' && !showPlanner ? 'active' : ''}`}
+          onClick={() => { setActiveTab('itinerary'); setShowPlanner(false); }}
         >
           <span className="material-icons">event_note</span>
           <span>Itinerary</span>
         </div>
         <div 
-          className={`nav-item ${activeTab === 'map' ? 'active' : ''}`}
-          onClick={() => setActiveTab('map')}
+          className={`nav-item ${activeTab === 'map' && !showPlanner ? 'active' : ''}`}
+          onClick={() => { setActiveTab('map'); setShowPlanner(false); }}
         >
           <span className="material-icons">map</span>
           <span>Map</span>
         </div>
         <div 
-          className={`nav-item ${activeTab === 'assistant' ? 'active' : ''}`}
-          onClick={() => setActiveTab('assistant')}
+          className={`nav-item ${activeTab === 'assistant' && !showPlanner ? 'active' : ''}`}
+          onClick={() => { setActiveTab('assistant'); setShowPlanner(false); }}
         >
           <span className="material-icons">translate</span>
           <span>Assistant</span>
         </div>
         <div 
-          className={`nav-item ${activeTab === 'profile' ? 'active' : ''}`}
-          onClick={() => setActiveTab('profile')}
+          className={`nav-item ${activeTab === 'profile' && !showPlanner ? 'active' : ''}`}
+          onClick={() => { setActiveTab('profile'); setShowPlanner(false); }}
         >
           <span className="material-icons">person</span>
           <span>Profile</span>
         </div>
       </nav>
+
+      {/* Planning Loading Overlay */}
+      {isPlanningLoading && (
+        <div className="planning-loading-overlay" style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          width: '100%',
+          height: '100%',
+          background: 'rgba(255,255,255,0.85)',
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'center',
+          alignItems: 'center',
+          gap: '16px'
+        }}>
+          <span className="auth-spinner" style={{ width: '40px', height: '40px', borderColor: '#00897b', borderTopColor: 'transparent' }}></span>
+          <h3 style={{ color: '#005f56', margin: 0 }}>AI Agent Replanning Ceylon Route...</h3>
+          <p style={{ color: '#64748b', margin: 0 }}>Querying Gemini Live Planning Agent...</p>
+        </div>
+      )}
     </div>
   );
 }
