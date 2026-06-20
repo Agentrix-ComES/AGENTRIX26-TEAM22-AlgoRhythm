@@ -8,6 +8,17 @@ function App() {
   const [loginError, setLoginError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
+  // Auth mode: 'signin' | 'signup'
+  const [authMode, setAuthMode] = useState('signin');
+
+  // Sign-up specific state
+  const [signupName, setSignupName] = useState('');
+  const [signupEmail, setSignupEmail] = useState('');
+  const [signupPassword, setSignupPassword] = useState('');
+  const [signupConfirmPassword, setSignupConfirmPassword] = useState('');
+  const [signupError, setSignupError] = useState('');
+  const [signupSuccess, setSignupSuccess] = useState(false);
+
   const [activeTab, setActiveTab] = useState('itinerary'); // 'itinerary' | 'map' | 'assistant' | 'profile'
   const [selectedOption, setSelectedOption] = useState(null); // null | 'A' | 'B'
   const [toastMessage, setToastMessage] = useState('');
@@ -48,6 +59,44 @@ function App() {
       setIsLoading(false);
       setIsLoggedIn(true);
     }, 800);
+  };
+
+  const handleSignupSubmit = (e) => {
+    e.preventDefault();
+    setSignupError('');
+
+    if (!signupName.trim() || signupName.trim().length < 2) {
+      setSignupError('Please enter your full name (at least 2 characters).');
+      return;
+    }
+    if (!signupEmail || !signupEmail.includes('@')) {
+      setSignupError('Please enter a valid email address.');
+      return;
+    }
+    if (!signupPassword || signupPassword.length < 6) {
+      setSignupError('Password must be at least 6 characters.');
+      return;
+    }
+    if (signupPassword !== signupConfirmPassword) {
+      setSignupError('Passwords do not match. Please try again.');
+      return;
+    }
+
+    setIsLoading(true);
+    setTimeout(() => {
+      setIsLoading(false);
+      setSignupSuccess(true);
+      // Auto-switch to sign in after brief success moment
+      setTimeout(() => {
+        setSignupSuccess(false);
+        setAuthMode('signin');
+        setEmail(signupEmail);
+        setSignupName('');
+        setSignupEmail('');
+        setSignupPassword('');
+        setSignupConfirmPassword('');
+      }, 2000);
+    }, 1400);
   };
 
   const handleLogout = () => {
@@ -123,70 +172,275 @@ function App() {
     { id: 3, category: 'emergency', english: "Please help me.", sinhala: "කරුණාකර මට උදව් කරන්න.", pronunciation: "Karunakarala mata udaw karanna.", display: "Request Assistance" },
   ];
 
-  // Render Login Screen if not authenticated
+  // Render Sign In / Sign Up pages
   if (!isLoggedIn) {
-    return (
-      <div className="login-viewport">
-        <div className="liquid-bg">
-          <div className="liquid-blob blob-1"></div>
-          <div className="liquid-blob blob-2"></div>
-          <div className="liquid-blob blob-3"></div>
+
+    // ── SIGN IN PAGE ──
+    if (authMode === 'signin') {
+      return (
+        <div className="auth-page">
+          {/* Left: hero image panel */}
+          <div className="auth-image-col">
+            <img src="/sri_lanka_hero.png" alt="Sri Lanka scenery" className="auth-hero-img" />
+            <div className="auth-image-overlay">
+              <div className="auth-image-brand">
+                <span className="material-icons">explore</span>
+                <span>RoamRadar</span>
+              </div>
+              <div className="auth-image-quote">
+                <span className="material-icons auth-quote-icon">format_quote</span>
+                <p>"The world is a book, and those who do not travel read only one page."</p>
+                <span className="auth-quote-attr">— Saint Augustine</span>
+              </div>
+              <div className="auth-image-features">
+                <div className="auth-feature-pill">
+                  <span className="material-icons">thunderstorm</span>
+                  Real-Time Alerts
+                </div>
+                <div className="auth-feature-pill">
+                  <span className="material-icons">alt_route</span>
+                  Smart Replanning
+                </div>
+                <div className="auth-feature-pill">
+                  <span className="material-icons">g_translate</span>
+                  Sinhala Assistant
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right: sign in form */}
+          <div className="auth-form-col">
+            <div className="auth-form-wrap">
+              {/* Logo */}
+              <div className="auth-logo-block">
+                <div className="auth-logo-icon">
+                  <span className="material-icons">explore</span>
+                </div>
+                <span className="auth-logo-text">RoamRadar</span>
+              </div>
+
+              <h1 className="auth-form-title">Welcome back</h1>
+              <p className="auth-form-sub">Sign in to continue your journey</p>
+
+              <form className="auth-form" onSubmit={handleLoginSubmit}>
+                <div className="auth-input-group">
+                  <label htmlFor="email">Email Address</label>
+                  <div className="auth-input-wrap">
+                    <span className="material-icons auth-input-icon">mail_outline</span>
+                    <input
+                      id="email"
+                      type="email"
+                      placeholder="rohan@algo-rhythm.lk"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-input-group">
+                  <label htmlFor="password">Password</label>
+                  <div className="auth-input-wrap">
+                    <span className="material-icons auth-input-icon">lock_outline</span>
+                    <input
+                      id="password"
+                      type="password"
+                      placeholder="Enter your password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
+
+                {loginError && <div className="auth-error">{loginError}</div>}
+
+                <button type="submit" className="auth-submit-btn" disabled={isLoading}>
+                  {isLoading ? (
+                    <><span className="auth-spinner"></span> Connecting...</>
+                  ) : (
+                    <><span className="material-icons">login</span> Sign In</>
+                  )}
+                </button>
+              </form>
+
+              <div className="auth-divider"><span>or continue with</span></div>
+
+              <button
+                type="button"
+                className="auth-demo-btn"
+                onClick={handleDemoAccess}
+                disabled={isLoading}
+              >
+                <span className="material-icons">play_circle</span>
+                Access Demo Profile
+              </button>
+
+              <p className="auth-switch">
+                Don't have an account?{' '}
+                <button
+                  className="auth-switch-btn"
+                  onClick={() => { setAuthMode('signup'); setLoginError(''); }}
+                >
+                  Create one free →
+                </button>
+              </p>
+
+              <p className="auth-footer-note">Team Algo-Rhythm • PathFinder Ceylon • Agentrix 2026</p>
+            </div>
+          </div>
         </div>
-        <div className="login-card">
-          <div className="login-logo-row">
-            <span className="material-icons login-icon">explore</span>
-          </div>
-          <h2>RoamRadar</h2>
-          <p className="login-subtitle">Your Serene AI Travel Companion</p>
-          
-          <form className="login-form" onSubmit={handleLoginSubmit}>
-            <div className="input-group">
-              <label htmlFor="email">Email Address</label>
-              <input 
-                id="email"
-                type="email" 
-                placeholder="e.g. rohan@algo-rhythm.lk" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-              />
+      );
+    }
+
+    // ── SIGN UP PAGE ──
+    return (
+      <div className="auth-page">
+        {/* Left: waterfall image panel */}
+        <div className="auth-image-col auth-image-col--signup">
+          <img src="/waterfall.png" alt="Sri Lanka waterfall" className="auth-hero-img" />
+          <div className="auth-image-overlay">
+            <div className="auth-image-brand">
+              <span className="material-icons">explore</span>
+              <span>RoamRadar</span>
             </div>
-            
-            <div className="input-group">
-              <label htmlFor="password">Password</label>
-              <input 
-                id="password"
-                type="password" 
-                placeholder="Enter password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-              />
+            <div className="auth-image-quote">
+              <span className="material-icons auth-quote-icon">format_quote</span>
+              <p>"Travel makes one modest. You see what a tiny place you occupy in the world."</p>
+              <span className="auth-quote-attr">— Gustave Flaubert</span>
+            </div>
+            <div className="auth-image-features">
+              <div className="auth-feature-pill">
+                <span className="material-icons">map</span>
+                Live Travel Map
+              </div>
+              <div className="auth-feature-pill">
+                <span className="material-icons">event_note</span>
+                Smart Itinerary
+              </div>
+              <div className="auth-feature-pill">
+                <span className="material-icons">auto_awesome</span>
+                AI-Powered
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Right: sign up form */}
+        <div className="auth-form-col">
+          <div className="auth-form-wrap">
+            {/* Logo */}
+            <div className="auth-logo-block">
+              <div className="auth-logo-icon">
+                <span className="material-icons">explore</span>
+              </div>
+              <span className="auth-logo-text">RoamRadar</span>
             </div>
 
-            {loginError && <div className="error-message">{loginError}</div>}
+            <h1 className="auth-form-title">Create your account</h1>
+            <p className="auth-form-sub">Start exploring Sri Lanka smarter</p>
 
-            <button type="submit" className="login-btn" disabled={isLoading}>
-              {isLoading ? 'Connecting to Agent Network...' : 'Sign In'}
-            </button>
-          </form>
+            {signupSuccess ? (
+              <div className="auth-success-box">
+                <span className="material-icons">check_circle</span>
+                <h3>Account Created!</h3>
+                <p>Welcome aboard, {signupName}! Redirecting to sign in...</p>
+              </div>
+            ) : (
+              <form className="auth-form" onSubmit={handleSignupSubmit}>
+                <div className="auth-input-group">
+                  <label htmlFor="signup-name">Full Name</label>
+                  <div className="auth-input-wrap">
+                    <span className="material-icons auth-input-icon">person_outline</span>
+                    <input
+                      id="signup-name"
+                      type="text"
+                      placeholder="e.g. Rohan Fernando"
+                      value={signupName}
+                      onChange={(e) => setSignupName(e.target.value)}
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
 
-          <div className="divider-row">
-            <span>OR</span>
+                <div className="auth-input-group">
+                  <label htmlFor="signup-email">Email Address</label>
+                  <div className="auth-input-wrap">
+                    <span className="material-icons auth-input-icon">mail_outline</span>
+                    <input
+                      id="signup-email"
+                      type="email"
+                      placeholder="e.g. rohan@algo-rhythm.lk"
+                      value={signupEmail}
+                      onChange={(e) => setSignupEmail(e.target.value)}
+                      disabled={isLoading}
+                    />
+                  </div>
+                </div>
+
+                <div className="auth-row-two">
+                  <div className="auth-input-group">
+                    <label htmlFor="signup-password">Password</label>
+                    <div className="auth-input-wrap">
+                      <span className="material-icons auth-input-icon">lock_outline</span>
+                      <input
+                        id="signup-password"
+                        type="password"
+                        placeholder="Min. 6 characters"
+                        value={signupPassword}
+                        onChange={(e) => setSignupPassword(e.target.value)}
+                        disabled={isLoading}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="auth-input-group">
+                    <label htmlFor="signup-confirm">Confirm Password</label>
+                    <div className="auth-input-wrap">
+                      <span className="material-icons auth-input-icon">lock_outline</span>
+                      <input
+                        id="signup-confirm"
+                        type="password"
+                        placeholder="Re-enter password"
+                        value={signupConfirmPassword}
+                        onChange={(e) => setSignupConfirmPassword(e.target.value)}
+                        disabled={isLoading}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {signupError && <div className="auth-error">{signupError}</div>}
+
+                <p className="auth-terms">
+                  By creating an account you agree to our{' '}
+                  <span className="auth-terms-link">Terms of Service</span> and{' '}
+                  <span className="auth-terms-link">Privacy Policy</span>.
+                </p>
+
+                <button type="submit" className="auth-submit-btn auth-submit-btn--signup" disabled={isLoading}>
+                  {isLoading ? (
+                    <><span className="auth-spinner"></span> Creating Account...</>
+                  ) : (
+                    <><span className="material-icons">person_add</span> Create Account</>
+                  )}
+                </button>
+              </form>
+            )}
+
+            <p className="auth-switch">
+              Already have an account?{' '}
+              <button
+                className="auth-switch-btn"
+                onClick={() => { setAuthMode('signin'); setSignupError(''); }}
+              >
+                Sign in here →
+              </button>
+            </p>
+
+            <p className="auth-footer-note">Team Algo-Rhythm • PathFinder Ceylon • Agentrix 2026</p>
           </div>
-
-          <button 
-            type="button" 
-            className="demo-btn" 
-            onClick={handleDemoAccess}
-            disabled={isLoading}
-          >
-            Access with Demo Profile
-          </button>
-
-          <footer className="login-footer">
-            Team Algo-Rhythm • PathFinder Ceylon
-          </footer>
         </div>
       </div>
     );
