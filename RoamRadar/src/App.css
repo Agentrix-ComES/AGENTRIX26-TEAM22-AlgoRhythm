@@ -1284,6 +1284,68 @@ body {
 .auth-divider::before { margin-right: 16px; }
 .auth-divider::after { margin-left: 16px; }
 
+.auth-admin-note-inline {
+  margin: 12px 0;
+  padding: 8px 12px;
+  background: rgba(13, 148, 136, 0.04);
+  border: 1px solid rgba(13, 148, 136, 0.15);
+  border-radius: var(--radius-md);
+  color: var(--text-medium);
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.auth-admin-note-inline .material-icons {
+  color: var(--teal-accent);
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.auth-admin-text-inline {
+  flex-grow: 1;
+  text-align: left;
+}
+
+.auth-admin-text-inline code {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: var(--text-dark);
+  padding: 1px 4px;
+  border-radius: 3px;
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.auth-admin-text-inline code:hover {
+  background-color: var(--teal-accent);
+  color: white;
+}
+
+.auth-admin-autofill-inline-btn {
+  background: none;
+  border: none;
+  color: var(--teal-accent);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--teal-accent);
+  text-transform: lowercase;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.auth-admin-autofill-inline-btn:hover {
+  background-color: var(--teal-accent);
+  color: white;
+}
+
 .auth-demo-btn {
   background-color: transparent;
   color: var(--text-dark);
@@ -1694,10 +1756,9 @@ body {
   font-weight: 700;
 }
 
-/* Alternative Paths Section */
 .options-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 16px;
 }
 
@@ -1980,10 +2041,6 @@ body {
     margin: 20px auto 40px auto; /* Removed large room for bottom nav */
   }
   
-  .options-grid {
-    grid-template-columns: 1fr 1fr;
-  }
-
   .toast-notification {
     left: 50%;
     transform: translateX(-50%);
@@ -2006,10 +2063,6 @@ body {
   .alert-group-left {
     gap: 24px;
   }
-
-  .options-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
 /* 🖥️ Wide screens (min-width: 1200px) */
@@ -2017,10 +2070,6 @@ body {
   .app-main {
     max-width: 1750px; /* Expanded from 1600px */
     grid-template-columns: 1.1fr 1fr;
-  }
-  
-  .options-grid {
-    grid-template-columns: 1fr 1fr;
   }
 }
 

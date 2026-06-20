@@ -10,16 +10,21 @@ const destinationData = {
     alertText: 'Heavy rainfall and localized flooding detected on the primary route to Ella via Main Line railway. Landslide risks are high.',
     impactTitle: 'Train Service Suspended',
     impactStatus: 'Delayed by 4+ hours',
-    altImgA: '/tuktuk.jpg',
+    altImgA: '/tuktuk.png',
     altTitleA: 'Scenic Tuk-Tuk Route',
     altBadgeA: 'Agent Recommended',
     altMetaA: '+45 mins • $15',
     altDescA: 'Take the alternative mountain pass via local Tuk-Tuk network. Scenic views guaranteed.',
-    altImgB: '/bus.jpg',
+    altImgB: '/bus.png',
     altTitleB: 'Express Highway Bus',
     altBadgeB: 'Fastest',
     altMetaB: '+20 mins • $8',
-    altDescB: 'Board the AC highway bus. Direct route avoiding the affected mountain passes.'
+    altDescB: 'Board the AC highway bus. Direct route avoiding the affected mountain passes.',
+    altImgC: '/cooking_class.png',
+    altTitleC: 'Indoor Cooking Class',
+    altBadgeC: 'Cultural Detour',
+    altMetaC: '+0 mins • $25',
+    altDescC: 'Skip the route hazards entirely and enjoy a safe, delicious traditional Sri Lankan cooking masterclass.'
   },
   Kandy: {
     alertIcon: 'festival',
@@ -32,7 +37,7 @@ const destinationData = {
     altBadgeA: 'Agent Recommended',
     altMetaA: '+15 mins • Free',
     altDescA: 'A scenic pedestrian route around Kandy Lake, avoiding all vehicular traffic.',
-    altImgB: '/tuktuk.jpg',
+    altImgB: '/tuktuk.png',
     altTitleB: 'Back-alley Tuk-Tuk',
     altBadgeB: 'Alternative',
     altMetaB: '+25 mins • $5',
@@ -49,7 +54,7 @@ const destinationData = {
     altBadgeA: 'Agent Recommended',
     altMetaA: '+30 mins • $3',
     altDescA: 'Switch to the inland train route which is unaffected by coastal tides.',
-    altImgB: '/bus.jpg',
+    altImgB: '/bus.png',
     altTitleB: 'Inland Expressway',
     altBadgeB: 'Fastest',
     altMetaB: '+10 mins • $10',
@@ -143,6 +148,28 @@ function App() {
   const mapRef = useRef(null);
   const mapInstanceRef = useRef(null);
   const [userLocation, setUserLocation] = useState(null);
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [reportData, setReportData] = useState({ type: 'Traffic', description: '' });
+  const [reportSuccess, setReportSuccess] = useState('');
+  const [activeHazards, setActiveHazards] = useState([]);
+  const [pendingHazards, setPendingHazards] = useState([]);
+
+  useEffect(() => {
+    const fetchActiveHazards = async () => {
+      try {
+        const res = await fetch('http://localhost:5000/api/hazards/active');
+        if (res.ok) {
+          const data = await res.json();
+          setActiveHazards(data);
+        }
+      } catch (err) {
+        console.error("Failed to fetch active hazards", err);
+      }
+    };
+    fetchActiveHazards();
+    const interval = setInterval(fetchActiveHazards, 10000); // Check every 10s
+    return () => clearInterval(interval);
+  }, []);
 
   useEffect(() => {
     if (activeTab === 'map' && navigator.geolocation) {
@@ -375,6 +402,57 @@ function App() {
     }
   };
 
+  const fetchRearrangeItinerary = async () => {
+    setIsPlanningLoading(true);
+    setTripError('');
+    try {
+      const budgetCategory = tripForm.budget < 150 ? 'low' : tripForm.budget < 500 ? 'medium' : 'high';
+      
+      const closedPlaces = tripForm.area === 'Galle' 
+        ? ["Dutch Reformed Church", "Unawatuna Beach"] 
+        : ["Galle Fort Market"]; 
+      const reason = tripForm.area === 'Galle'
+        ? "Dutch Reformed Church closed for renovation; Unawatuna Beach closed due to heavy flooding"
+        : "Unexpected local hazard reported.";
+
+      const payload = {
+        previous_plan: itineraryData,
+        closed_places: closedPlaces,
+        reason: reason,
+        budget: budgetCategory,
+        language: "English",
+        travel_style: "relaxed"
+      };
+
+      const response = await fetch('http://localhost:8000/rearrange', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      
+      const data = await response.json();
+      if (!response.ok || data.error) {
+        throw new Error(data.error || 'Failed to fetch rearranged itinerary from AI agent');
+      }
+
+      const parsedTrip = JSON.parse(data.reply);
+      setItineraryData(parsedTrip);
+      setHasTrip(true);
+      setHasSavedTrip(true);
+      setShowPlanner(false);
+      setSelectedOption(null);
+      saveTripToBackend(
+        { ...tripForm },
+        parsedTrip
+      );
+    } catch (err) {
+      console.error(err);
+      setTripError(err.message || 'Error communicating with AI Replanning agent. Make sure port 8000 is active.');
+    } finally {
+      setIsPlanningLoading(false);
+    }
+  };
+
   const handleTripSubmit = (e) => {
     e.preventDefault();
     setTripError('');
@@ -528,9 +606,13 @@ function App() {
 
   const handleSelectOption = (option) => {
     setSelectedOption(option);
-    const text = option === 'A' 
-      ? 'Itinerary updated: Indoor Cooking Class is now active!' 
-      : 'Itinerary updated: Private Waterfall Tour is now active!';
+    const activeDest = destinationData[tripForm.area] || destinationData.Ella;
+    let title = "";
+    if (option === 'A') title = activeDest.altTitleA;
+    else if (option === 'B') title = activeDest.altTitleB;
+    else if (option === 'C') title = activeDest.altTitleC;
+
+    const text = `Itinerary updated: ${title} is now active!`;
     
     setToastMessage(text);
     setTimeout(() => {
@@ -684,17 +766,22 @@ function App() {
                 </button>
               </form>
 
-              <div className="auth-divider"><span>or continue with</span></div>
-
-              <button
-                type="button"
-                className="auth-demo-btn"
-                onClick={handleDemoAccess}
-                disabled={isLoading}
-              >
-                <span className="material-icons">play_circle</span>
-                Access Demo Profile
-              </button>
+              <div className="auth-admin-note-inline">
+                <span className="material-icons">admin_panel_settings</span>
+                <span className="auth-admin-text-inline">
+                  admin: <code onClick={() => setEmail('rohan@algo-rhythm.lk')} title="Click to use">rohan@algo-rhythm.lk</code> / <code onClick={() => setPassword('ceylon2026')} title="Click to use">ceylon2026</code>
+                </span>
+                <button
+                  type="button"
+                  className="auth-admin-autofill-inline-btn"
+                  onClick={() => {
+                    setEmail('rohan@algo-rhythm.lk');
+                    setPassword('ceylon2026');
+                  }}
+                >
+                  auto-fill
+                </button>
+              </div>
 
               <p className="auth-switch">
                 Don't have an account?{' '}
@@ -865,6 +952,67 @@ function App() {
     );
   }
 
+  const handleReportSubmit = async (e) => {
+    e.preventDefault();
+    const token = localStorage.getItem('token');
+    
+    const payload = {
+      ...reportData,
+      location: userLocation ? `Lat: ${userLocation.lat.toFixed(4)}, Lng: ${userLocation.lng.toFixed(4)}` : 'Location Unavailable',
+    };
+    
+    try {
+      const res = await fetch('http://localhost:5000/api/hazards', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(payload)
+      });
+      
+      if (!res.ok) throw new Error('Failed to submit report');
+      
+      setReportSuccess('Report submitted successfully! It is pending admin approval.');
+      setTimeout(() => {
+        setReportSuccess('');
+        setShowReportModal(false);
+        setReportData({ type: 'Traffic', description: '' });
+      }, 3000);
+    } catch (err) {
+      console.error(err);
+      setReportSuccess('Error submitting report.');
+    }
+  };
+
+  const fetchPendingHazards = async () => {
+    const token = localStorage.getItem('token');
+    if (!token) return;
+    try {
+      const res = await fetch('http://localhost:5000/api/hazards/pending', {
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      if (res.ok) {
+        setPendingHazards(await res.json());
+      }
+    } catch (err) {
+      console.error("Failed to fetch pending hazards", err);
+    }
+  };
+
+  const handleHazardAction = async (id, action) => {
+    const token = localStorage.getItem('token');
+    try {
+      await fetch(`http://localhost:5000/api/hazards/${id}/${action}`, {
+        method: 'PUT',
+        headers: { 'Authorization': `Bearer ${token}` }
+      });
+      fetchPendingHazards();
+    } catch (err) {
+      console.error(`Failed to ${action} hazard`, err);
+    }
+  };
+
   return (
     <div className="app-container">
       {/* Header (TopAppBar) */}
@@ -897,6 +1045,15 @@ function App() {
             <span className="material-icons">translate</span>
             <span>Assistant</span>
           </button>
+          {user?.isAdmin && (
+            <button 
+              className={`top-nav-item ${activeTab === 'admin' && !showPlanner ? 'active' : ''}`}
+              onClick={() => { setActiveTab('admin'); setShowPlanner(false); fetchPendingHazards(); }}
+            >
+              <span className="material-icons">admin_panel_settings</span>
+              <span>Admin Panel</span>
+            </button>
+          )}
           <button 
             className={`top-nav-item ${activeTab === 'profile' && !showPlanner ? 'active' : ''}`}
             onClick={() => { setActiveTab('profile'); setShowPlanner(false); }}
@@ -946,17 +1103,20 @@ function App() {
                     <label htmlFor="trip-area">Destination Area</label>
                     <div className="trip-input-wrap">
                       <span className="material-icons trip-input-icon">map</span>
-                      <select
+                      <input
                         id="trip-area"
+                        list="destinations-list"
+                        placeholder="e.g. Ella, Sigiriya, Nuwara Eliya"
                         value={tripForm.area}
                         onChange={(e) => setTripForm({ ...tripForm, area: e.target.value })}
                         required
-                      >
+                      />
+                      <datalist id="destinations-list">
                         <option value="Ella">Ella (Mountain & Hiking)</option>
                         <option value="Kandy">Kandy (Cultural & Lake)</option>
                         <option value="Galle">Galle (Coastal & Historic Fort)</option>
                         <option value="Colombo">Colombo (Urban & Heritage)</option>
-                      </select>
+                      </datalist>
                     </div>
                   </div>
 
@@ -1027,7 +1187,22 @@ function App() {
           </div>
         ) : (
           (() => {
-            const activeDest = destinationData[tripForm.area] || destinationData.Ella;
+            let activeDest = destinationData[tripForm.area] || destinationData.Ella;
+            
+            // Check if there are any approved active hazards for the current trip area
+            // We do a simple string match against the area name or use the first active hazard if there are any
+            const areaHazard = activeHazards.find(h => h.description.toLowerCase().includes(tripForm.area.toLowerCase()) || h.location.toLowerCase().includes(tripForm.area.toLowerCase())) || (activeHazards.length > 0 ? activeHazards[0] : null);
+            
+            if (areaHazard) {
+              // Deep copy so we don't mutate the static template permanently
+              activeDest = { ...activeDest };
+              activeDest.alertTitle = `Admin Verified: ${areaHazard.type}`;
+              activeDest.alertText = `${areaHazard.description}`;
+              activeDest.alertIcon = 'warning';
+              activeDest.impactTitle = 'Hazard Reported';
+              activeDest.impactStatus = 'Replanning advised';
+            }
+            
             return (
               <>
                 {activeTab === 'itinerary' && (
@@ -1143,6 +1318,14 @@ function App() {
                             </div>
                             <h3>{activeDest.alertTitle}</h3>
                             <p>{activeDest.alertText}</p>
+                            <button 
+                              className="plan-journey-btn" 
+                              style={{ marginTop: '12px', width: '100%', background: '#f59e0b', color: '#fff', padding: '8px 12px' }}
+                              onClick={fetchRearrangeItinerary}
+                            >
+                              <span className="material-icons" style={{ fontSize: '18px' }}>auto_awesome</span>
+                              AI Replan Trip
+                            </button>
                           </div>
 
                           {/* Impact Section */}
@@ -1243,6 +1426,29 @@ function App() {
                                   )}
                                 </div>
                               </div>
+
+                              {/* Option C Card */}
+                              {activeDest.altTitleC && (
+                                <div 
+                                  className={`option-card ${selectedOption === 'C' ? 'selected' : ''}`}
+                                  onClick={() => handleSelectOption('C')}
+                                >
+                                  <div className="option-image-container">
+                                    <img src={activeDest.altImgC} alt={activeDest.altTitleC} className="option-image" />
+                                    <span className="option-badge">{activeDest.altBadgeC}</span>
+                                    <span className="option-meta-badge">{activeDest.altMetaC}</span>
+                                  </div>
+                                  <div className="option-body">
+                                    <h3>{activeDest.altTitleC}</h3>
+                                    <p>{activeDest.altDescC}</p>
+                                    {selectedOption === 'C' && (
+                                      <div className="selection-tick">
+                                        <span className="material-icons">check_circle</span> Selected Alternative
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )}
 
                             </div>
                           </div>
@@ -1412,14 +1618,61 @@ function App() {
                         <div className="map-view-box">
                           <div ref={mapRef} style={{ width: '100vw', height: '100%', position: 'relative', outlineStyle: 'none' }}></div>
                         </div>
-                        <div className="map-legend">
-                          {userLocation && (
-                            <div className="legend-item"><span className="dot user-loc-legend"></span> You Are Here</div>
-                          )}
-                          {hasTrip && (
-                            <div className="legend-item"><span className="dot selected"></span> Planned Stops</div>
-                          )}
+                        <div className="map-legend" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <div>
+                            {userLocation && (
+                              <div className="legend-item" style={{ display: 'inline-block', marginRight: '15px' }}><span className="dot user-loc-legend"></span> You Are Here</div>
+                            )}
+                            {hasTrip && (
+                              <div className="legend-item" style={{ display: 'inline-block' }}><span className="dot selected"></span> Planned Stops</div>
+                            )}
+                          </div>
+                          <button 
+                            onClick={() => setShowReportModal(!showReportModal)}
+                            style={{ background: '#ef4444', color: 'white', border: 'none', padding: '6px 12px', borderRadius: '6px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '12px', fontWeight: 'bold' }}
+                          >
+                            <span className="material-icons" style={{ fontSize: '14px' }}>report_problem</span> Report Hazard
+                          </button>
                         </div>
+                        
+                        {showReportModal && (
+                          <div style={{ padding: '16px', background: '#fff', borderTop: '1px solid #e2e8f0', marginTop: '10px' }}>
+                            <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#1e293b' }}>Report Road Condition</h3>
+                            {reportSuccess ? (
+                              <div style={{ color: '#059669', fontSize: '13px', padding: '8px', background: '#d1fae5', borderRadius: '4px' }}>
+                                {reportSuccess}
+                              </div>
+                            ) : (
+                              <form onSubmit={handleReportSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                                <select 
+                                  value={reportData.type} 
+                                  onChange={(e) => setReportData({...reportData, type: e.target.value})}
+                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                                >
+                                  <option value="Traffic">Heavy Traffic</option>
+                                  <option value="Accident">Accident</option>
+                                  <option value="Road Closed">Road Closed</option>
+                                  <option value="Weather Hazard">Weather Hazard (Flooding, Landslide)</option>
+                                </select>
+                                <textarea 
+                                  placeholder="Describe the condition..." 
+                                  value={reportData.description}
+                                  onChange={(e) => setReportData({...reportData, description: e.target.value})}
+                                  required
+                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', minHeight: '60px' }}
+                                ></textarea>
+                                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                                  <span className="material-icons" style={{ fontSize: '11px', verticalAlign: 'middle' }}>my_location</span>
+                                  {userLocation ? ` Tagging location: Lat ${userLocation.lat.toFixed(4)}, Lng ${userLocation.lng.toFixed(4)}` : ' Waiting for location...'}
+                                </div>
+                                <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
+                                  <button type="button" onClick={() => setShowReportModal(false)} style={{ padding: '6px 12px', border: 'none', background: '#e2e8f0', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+                                  <button type="submit" disabled={!userLocation} style={{ padding: '6px 12px', border: 'none', background: '#00897b', color: 'white', borderRadius: '4px', cursor: 'pointer', opacity: userLocation ? 1 : 0.5 }}>Submit Report</button>
+                                </div>
+                              </form>
+                            )}
+                          </div>
+                        )}
                       </div>
                     )}
                   </div>
@@ -1510,6 +1763,57 @@ function App() {
                               <span className="material-icons">volume_mute</span> Play Translation
                             </button>
                           </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {activeTab === 'admin' && user?.isAdmin && (
+                  <div className="tab-admin-content full-width-layout">
+                    <div className="card-section admin-panel-card">
+                      <div className="card-title-row">
+                        <span className="material-icons" style={{ color: '#ef4444' }}>admin_panel_settings</span>
+                        <h2>Admin Moderation Dashboard</h2>
+                      </div>
+                      <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Review and approve user-reported road conditions and hazards. Approved hazards will be globally synced to all maps and trigger automated replanning alerts for affected users.</p>
+                      
+                      <div className="pending-hazards-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                        {pendingHazards.length === 0 ? (
+                          <div style={{ padding: '20px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#94a3b8' }}>
+                            <span className="material-icons" style={{ fontSize: '32px', marginBottom: '8px' }}>check_circle</span>
+                            <p>No pending hazards to review. The roads are clear!</p>
+                          </div>
+                        ) : (
+                          pendingHazards.map(hazard => (
+                            <div key={hazard.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '16px', backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                              <div>
+                                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
+                                  <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 'bold' }}>{hazard.type}</span>
+                                  <span style={{ fontSize: '12px', color: '#64748b' }}>Reported by: {hazard.userName}</span>
+                                </div>
+                                <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', color: '#1e293b' }}>{hazard.description}</h4>
+                                <div style={{ fontSize: '12px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                  <span className="material-icons" style={{ fontSize: '14px' }}>location_on</span>
+                                  {hazard.location}
+                                </div>
+                              </div>
+                              <div style={{ display: 'flex', gap: '8px' }}>
+                                <button 
+                                  onClick={() => handleHazardAction(hazard.id, 'reject')}
+                                  style={{ padding: '6px 12px', border: '1px solid #e2e8f0', background: 'transparent', color: '#64748b', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                >
+                                  Reject
+                                </button>
+                                <button 
+                                  onClick={() => handleHazardAction(hazard.id, 'approve')}
+                                  style={{ padding: '6px 12px', border: 'none', background: '#059669', color: '#fff', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                >
+                                  Approve
+                                </button>
+                              </div>
+                            </div>
+                          ))
                         )}
                       </div>
                     </div>

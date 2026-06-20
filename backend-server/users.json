@@ -4,5 +4,12 @@
     "name": "chamindu",
     "email": "c@gmail.com",
     "password": "$2b$10$nZo.oxZSMXeB3AeNcXi0E.5p9r/X9QxZMjnmf3sZzGJbxsOVry8Z2"
+  },
+  {
+    "id": "demo-user-id",
+    "name": "Rohan Fernando",
+    "email": "rohan@algo-rhythm.lk",
+    "password": "$2b$10$plyu2qfE5EfnXNN1n6rzD.20I6wLiKK6zdTw1GVHLAoP.yg3ob912",
+    "isAdmin": true
   }
 ]

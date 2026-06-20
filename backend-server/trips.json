@@ -2,7 +2,7 @@
   {
     "userId": "1781987408858",
     "tripForm": {
-      "area": "Ella",
+      "area": "sigiriya",
       "budget": 500,
       "startTime": "2026-06-20T21:43",
       "endTime": "2026-06-23T21:43"
@@ -11,204 +11,144 @@
       "trip": [
         {
           "day": 1,
-          "city": "Ella",
+          "city": "Sigiriya",
           "places": [
             {
-              "name": "Nine Arch Bridge",
-              "type": "Architectural Landmark",
-              "imageQuery": "Nine Arch Bridge Ella",
-              "description": "A magnificent colonial-era railway bridge surrounded by lush greenery. It's a popular spot for photography, especially when a train passes overhead.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "24 hours",
-              "closingTime": "24 hours",
-              "entryFee": "Free",
-              "estimatedCost": "LKR 500-1000 (for snacks/drinks)",
-              "estimatedVisitDuration": "1 hour",
+              "name": "Sigiriya Rock Fortress (Lion Rock)",
+              "type": "Historical Site",
+              "imageQuery": "Sigiriya Rock Fortress",
+              "description": "A UNESCO World Heritage site, Sigiriya is a massive rock fortress dating back to the 5th century AD. It's famous for its ancient frescoes, the Mirror Wall, and the Water Gardens, all crowned by the ruins of an ancient palace at the summit. Prepare for a climb!",
+              "climate": "Tropical monsoon climate with distinct wet and dry seasons.",
+              "bestSeasonToVisit": "December to March (dry season) for easier climbing and better visibility.",
+              "openingTime": "07:00",
+              "closingTime": "17:30",
+              "entryFee": "LKR 5000 (Foreigners)",
+              "estimatedCost": "LKR 3000-5000 (for a guide, snacks, water, and souvenirs)",
+              "estimatedVisitDuration": "4-5 hours",
               "howToReach": {
                 "mode": "walk",
-                "estimatedTime": "30 minutes from Ella town",
-                "estimatedCost": "Free"
+                "estimatedTime": "N/A",
+                "estimatedCost": "N/A"
               },
-              "latitude": 6.8903,
-              "longitude": 81.0408
+              "latitude": 7.9597,
+              "longitude": 80.759
             },
             {
-              "name": "Little Adam's Peak",
-              "type": "Hiking Trail",
-              "imageQuery": "Little Adam's Peak Ella hike",
-              "description": "An relatively easy hike offering panoramic views of the surrounding valleys, tea plantations, and distant mountains. The summit is easily accessible.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "6 AM",
-              "closingTime": "6 PM",
-              "entryFee": "Free",
-              "estimatedCost": "LKR 1000-1500 (for refreshments)",
-              "estimatedVisitDuration": "2 hours",
+              "name": "Pidurangala Rock",
+              "type": "Viewpoint / Historical Site",
+              "imageQuery": "Pidurangala Rock view of Sigiriya",
+              "description": "Located opposite Sigiriya Rock, Pidurangala offers a breathtaking panoramic view of the Lion Rock, especially stunning at sunrise or sunset. It's a less strenuous climb than Sigiriya and has its own ancient monastery ruins.",
+              "climate": "Tropical monsoon climate.",
+              "bestSeasonToVisit": "Year-round, but December to March offers the clearest views. Sunset is particularly popular.",
+              "openingTime": "05:00",
+              "closingTime": "18:00",
+              "entryFee": "LKR 500 (Donation-based, sometimes waived)",
+              "estimatedCost": "LKR 500-1000 (for water, snacks)",
+              "estimatedVisitDuration": "2-3 hours",
               "howToReach": {
-                "mode": "walk",
-                "estimatedTime": "20 minutes from Nine Arch Bridge",
-                "estimatedCost": "Free"
+                "mode": "vehicle",
+                "estimatedTime": "15 minutes",
+                "estimatedCost": "LKR 500-800 by tuk-tuk"
               },
-              "latitude": 6.8877,
-              "longitude": 81.037
-            },
-            {
-              "name": "Ella Rock",
-              "type": "Hiking Trail",
-              "imageQuery": "Ella Rock hike view",
-              "description": "A more challenging hike than Little Adam's Peak, but the rewarding views from the summit are well worth the effort. The trail passes through tea estates and forests.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "6 AM",
-              "closingTime": "6 PM",
-              "entryFee": "Free",
-              "estimatedCost": "LKR 1500-2000 (for snacks/water)",
-              "estimatedVisitDuration": "3-4 hours",
-              "howToReach": {
-                "mode": "walk",
-                "estimatedTime": "1.5 hours from Little Adam's Peak",
-                "estimatedCost": "Free"
-              },
-              "latitude": 6.872,
-              "longitude": 81.0257
+              "latitude": 7.968,
+              "longitude": 80.767
             }
           ]
         },
         {
           "day": 2,
-          "city": "Ella",
+          "city": "Sigiriya Area",
           "places": [
             {
-              "name": "Dambatenne Tea Factory",
-              "type": "Factory Tour",
-              "imageQuery": "Dambatenne Tea Factory tour",
-              "description": "Visit the Lipton Tea factory, where you can learn about the tea-making process from the plantation to the cup, and enjoy a tasting session.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "8 AM",
-              "closingTime": "5 PM",
-              "entryFee": "LKR 500",
-              "estimatedCost": "LKR 1000-1500 (for tea tasting and souvenirs)",
-              "estimatedVisitDuration": "1.5 hours",
+              "name": "Minneriya National Park (Elephant Safari)",
+              "type": "Wildlife Sanctuary",
+              "imageQuery": "Minneriya National Park elephants",
+              "description": "Famous for 'The Gathering', a spectacular seasonal congregation of hundreds of elephants. While the best time for 'The Gathering' is August-October, you can still see elephants and other wildlife year-round.",
+              "climate": "Tropical monsoon climate.",
+              "bestSeasonToVisit": "July to October for 'The Gathering'. Wildlife sightings are good year-round.",
+              "openingTime": "06:00",
+              "closingTime": "18:00",
+              "entryFee": "USD 25 per person (park entrance fee) + USD 40-60 per jeep (shared)",
+              "estimatedCost": "LKR 10,000 - 15,000 (for jeep safari, park fees, and bottled water)",
+              "estimatedVisitDuration": "3-4 hours",
               "howToReach": {
                 "mode": "vehicle",
-                "estimatedTime": "30 minutes by tuk-tuk from Ella",
-                "estimatedCost": "LKR 600-800 by tuk-tuk"
+                "estimatedTime": "1 hour",
+                "estimatedCost": "LKR 2500-4000 for a private jeep to the park entrance"
               },
-              "latitude": 6.857,
-              "longitude": 81.0889
+              "latitude": 7.995,
+              "longitude": 80.88
             },
             {
-              "name": "Ravana Falls",
-              "type": "Waterfall",
-              "imageQuery": "Ravana Falls Ella",
-              "description": "A beautiful and popular waterfall located just off the main road. You can get close to the falls and even swim in the pool at its base.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "24 hours",
-              "closingTime": "24 hours",
-              "entryFee": "Free",
-              "estimatedCost": "LKR 500-1000 (for snacks/local crafts)",
-              "estimatedVisitDuration": "1 hour",
+              "name": "Hiriwadunna Village Tour",
+              "type": "Cultural Experience",
+              "imageQuery": "Hiriwadunna village tour Sri Lanka",
+              "description": "Experience authentic rural Sri Lankan life. This tour typically includes a bullock cart ride, a catamaran ride across a lake, a cooking demonstration, and a traditional meal. It's a relaxed way to engage with local culture.",
+              "climate": "Tropical monsoon climate.",
+              "bestSeasonToVisit": "Year-round.",
+              "openingTime": "Flexible, usually starts morning or afternoon.",
+              "closingTime": "Flexible",
+              "entryFee": "Included in tour package, typically LKR 3000-5000 per person.",
+              "estimatedCost": "LKR 3000-5000 (cost of the tour package, which includes activities and meals)",
+              "estimatedVisitDuration": "3-4 hours",
               "howToReach": {
                 "mode": "vehicle",
-                "estimatedTime": "15 minutes by tuk-tuk from Dambatenne Tea Factory",
-                "estimatedCost": "LKR 300-400 by tuk-tuk"
+                "estimatedTime": "30 minutes",
+                "estimatedCost": "LKR 1000-1500 by tuk-tuk from Sigiriya town"
               },
-              "latitude": 6.866,
-              "longitude": 81.0461
-            },
-            {
-              "name": "Ella Spice Garden",
-              "type": "Spice Garden",
-              "imageQuery": "Ella Spice Garden",
-              "description": "Explore a variety of Sri Lankan spices and herbs, learn about their uses in cooking and traditional medicine, and enjoy a meal made with fresh ingredients.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "9 AM",
-              "closingTime": "6 PM",
-              "entryFee": "Free (donation appreciated)",
-              "estimatedCost": "LKR 2000-3000 (for lunch/cooking class)",
-              "estimatedVisitDuration": "2 hours",
-              "howToReach": {
-                "mode": "vehicle",
-                "estimatedTime": "10 minutes by tuk-tuk from Ravana Falls",
-                "estimatedCost": "LKR 200-300 by tuk-tuk"
-              },
-              "latitude": 6.864,
-              "longitude": 81.04
+              "latitude": 7.934,
+              "longitude": 80.768
             }
           ]
         },
         {
           "day": 3,
-          "city": "Ella",
+          "city": "Sigiriya Area",
           "places": [
             {
-              "name": "Uva Halpewatte Tea Estate",
-              "type": "Tea Estate & Factory",
-              "imageQuery": "Uva Halpewatte Tea Estate tour",
-              "description": "Experience another perspective on tea cultivation and production with a guided tour of this picturesque estate and its factory, followed by a tasting.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "8 AM",
-              "closingTime": "5 PM",
-              "entryFee": "LKR 600",
-              "estimatedCost": "LKR 1000-1500 (for tea and snacks)",
-              "estimatedVisitDuration": "1.5 hours",
+              "name": "Polonnaruwa Ancient City",
+              "type": "Historical Site",
+              "imageQuery": "Polonnaruwa ancient city Sri Lanka",
+              "description": "The second ancient capital of Sri Lanka, Polonnaruwa is a well-preserved archaeological wonder. Explore its royal palaces, monasteries, statues, and the vast man-made reservoirs. Renting a bicycle is the best way to explore.",
+              "climate": "Tropical monsoon climate.",
+              "bestSeasonToVisit": "Dry season: December to March, for comfortable exploration.",
+              "openingTime": "08:00",
+              "closingTime": "17:30",
+              "entryFee": "USD 25 per person",
+              "estimatedCost": "LKR 2000-3000 (for bicycle rental, water, light snacks)",
+              "estimatedVisitDuration": "4-5 hours",
               "howToReach": {
                 "mode": "vehicle",
-                "estimatedTime": "20 minutes by tuk-tuk from Ella town",
-                "estimatedCost": "LKR 400-500 by tuk-tuk"
+                "estimatedTime": "1.5 hours",
+                "estimatedCost": "LKR 4000-6000 by private car or taxi for a round trip"
               },
-              "latitude": 6.875,
-              "longitude": 81.05
+              "latitude": 7.932,
+              "longitude": 81.005
             },
             {
-              "name": "Ella Railway Station",
-              "type": "Train Station",
-              "imageQuery": "Ella Railway Station",
-              "description": "A charming colonial-era train station, famous for its picturesque setting amidst tea plantations. It's a photo opportunity and a gateway to scenic train journeys.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "December to March",
-              "openingTime": "6 AM",
-              "closingTime": "8 PM",
-              "entryFee": "Free",
-              "estimatedCost": "LKR 200-500 (for a local snack)",
-              "estimatedVisitDuration": "30 minutes",
+              "name": "Gal Vihara",
+              "type": "Historical Site",
+              "imageQuery": "Gal Vihara Polonnaruwa",
+              "description": "Part of the Polonnaruwa ancient city, but often considered a highlight on its own. This rock-cut temple features four magnificent Buddha statues in different postures, carved from a single granite boulder. It's a masterpiece of Sri Lankan rock carving.",
+              "climate": "Tropical monsoon climate.",
+              "bestSeasonToVisit": "December to March.",
+              "openingTime": "08:00",
+              "closingTime": "17:30",
+              "entryFee": "Included in Polonnaruwa entrance fee",
+              "estimatedCost": "N/A (included with Polonnaruwa entry)",
+              "estimatedVisitDuration": "45 minutes - 1 hour",
               "howToReach": {
                 "mode": "walk",
-                "estimatedTime": "15 minutes from Uva Halpewatte Tea Estate",
+                "estimatedTime": "10 minutes from main Polonnaruwa sites",
                 "estimatedCost": "Free"
               },
-              "latitude": 6.8793,
-              "longitude": 81.0428
-            },
-            {
-              "name": "Kandyan Dance Performance",
-              "type": "Cultural Show",
-              "imageQuery": "Kandyan dance performance Ella",
-              "description": "Experience a vibrant display of traditional Sri Lankan Kandyan dance, featuring intricate costumes, energetic drumming, and captivating performances.",
-              "climate": "Tropical monsoon",
-              "bestSeasonToVisit": "Year-round",
-              "openingTime": "7 PM",
-              "closingTime": "8 PM",
-              "entryFee": "LKR 1000-1500",
-              "estimatedCost": "LKR 500-1000 (for transportation to venue)",
-              "estimatedVisitDuration": "1 hour",
-              "howToReach": {
-                "mode": "vehicle",
-                "estimatedTime": "10 minutes by tuk-tuk from Ella Railway Station",
-                "estimatedCost": "LKR 200-300 by tuk-tuk"
-              },
-              "latitude": 6.88,
-              "longitude": 81.04
+              "latitude": 7.94,
+              "longitude": 81.002
             }
           ]
         }
       ]
     },
-    "updatedAt": "2026-06-20T21:43:19.771Z"
+    "updatedAt": "2026-06-20T22:23:20.968Z"
   }
 ]

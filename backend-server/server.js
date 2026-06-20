@@ -13,6 +13,7 @@ const PORT = 5000;
 const SECRET_KEY = 'your_super_secret_key_change_me';
 const USERS_FILE = path.join(__dirname, 'users.json');
 const TRIPS_FILE = path.join(__dirname, 'trips.json');
+const HAZARDS_FILE = path.join(__dirname, 'hazards.json');
 
 const readUsers = () => {
     try {
@@ -29,7 +30,8 @@ const readUsers = () => {
                 id: 'demo-user-id',
                 name: 'Rohan Fernando',
                 email: 'rohan@algo-rhythm.lk',
-                password: demoPasswordHash
+                password: demoPasswordHash,
+                isAdmin: true
             });
             fs.writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
         }
@@ -62,6 +64,25 @@ const readTrips = () => {
 // Helper function to write trips
 const writeTrips = (trips) => {
     fs.writeFileSync(TRIPS_FILE, JSON.stringify(trips, null, 2));
+};
+
+// Helper function to read hazards
+const readHazards = () => {
+    try {
+        if (!fs.existsSync(HAZARDS_FILE)) {
+            fs.writeFileSync(HAZARDS_FILE, '[]');
+        }
+        const data = fs.readFileSync(HAZARDS_FILE, 'utf8');
+        return JSON.parse(data);
+    } catch (err) {
+        console.error("Error reading hazards.json", err);
+        return [];
+    }
+};
+
+// Helper function to write hazards
+const writeHazards = (hazards) => {
+    fs.writeFileSync(HAZARDS_FILE, JSON.stringify(hazards, null, 2));
 };
 
 // JWT Authentication Middleware
@@ -109,9 +130,9 @@ app.post('/api/signup', async (req, res) => {
         writeUsers(users);
         
         // Generate JWT
-        const token = jwt.sign({ id: newUser.id, email: newUser.email, name: newUser.name }, SECRET_KEY, { expiresIn: '24h' });
+        const token = jwt.sign({ id: newUser.id, email: newUser.email, name: newUser.name, isAdmin: newUser.isAdmin || false }, SECRET_KEY, { expiresIn: '24h' });
         
-        res.status(201).json({ message: 'User created successfully', token, user: { id: newUser.id, name: newUser.name, email: newUser.email } });
+        res.status(201).json({ message: 'User created successfully', token, user: { id: newUser.id, name: newUser.name, email: newUser.email, isAdmin: newUser.isAdmin || false } });
     } catch (err) {
         res.status(500).json({ error: 'Internal server error.' });
     }
@@ -141,9 +162,9 @@ app.post('/api/login', async (req, res) => {
         }
         
         // Generate JWT
-        const token = jwt.sign({ id: user.id, email: user.email, name: user.name }, SECRET_KEY, { expiresIn: '24h' });
+        const token = jwt.sign({ id: user.id, email: user.email, name: user.name, isAdmin: user.isAdmin || false }, SECRET_KEY, { expiresIn: '24h' });
         
-        res.json({ message: 'Login successful', token, user: { id: user.id, name: user.name, email: user.email } });
+        res.json({ message: 'Login successful', token, user: { id: user.id, name: user.name, email: user.email, isAdmin: user.isAdmin || false } });
     } catch (err) {
         res.status(500).json({ error: 'Internal server error.' });
     }
@@ -184,6 +205,68 @@ app.get('/api/trips', authenticateToken, (req, res) => {
         return res.json({ tripForm: null, itineraryData: null });
     }
     res.json(userTrip);
+});
+
+// --- Hazard Moderation Routes ---
+
+// Submit a new hazard (public/authenticated)
+app.post('/api/hazards', authenticateToken, (req, res) => {
+    const { type, description, location } = req.body;
+    const hazards = readHazards();
+    
+    const newHazard = {
+        id: Date.now().toString(),
+        userId: req.user.id,
+        userName: req.user.name,
+        type,
+        description,
+        location,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+    };
+    
+    hazards.push(newHazard);
+    writeHazards(hazards);
+    res.status(201).json({ message: 'Hazard reported and pending approval', hazard: newHazard });
+});
+
+// Get active/approved hazards (public)
+app.get('/api/hazards/active', (req, res) => {
+    const hazards = readHazards();
+    const activeHazards = hazards.filter(h => h.status === 'approved');
+    res.json(activeHazards);
+});
+
+// Get pending hazards (admin only)
+app.get('/api/hazards/pending', authenticateToken, (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: 'Admin access required' });
+    const hazards = readHazards();
+    const pendingHazards = hazards.filter(h => h.status === 'pending');
+    res.json(pendingHazards);
+});
+
+// Approve a hazard (admin only)
+app.put('/api/hazards/:id/approve', authenticateToken, (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: 'Admin access required' });
+    const hazards = readHazards();
+    const hazard = hazards.find(h => h.id === req.params.id);
+    if (!hazard) return res.status(404).json({ error: 'Hazard not found' });
+    
+    hazard.status = 'approved';
+    writeHazards(hazards);
+    res.json({ message: 'Hazard approved', hazard });
+});
+
+// Reject a hazard (admin only)
+app.put('/api/hazards/:id/reject', authenticateToken, (req, res) => {
+    if (!req.user.isAdmin) return res.status(403).json({ error: 'Admin access required' });
+    const hazards = readHazards();
+    const hazard = hazards.find(h => h.id === req.params.id);
+    if (!hazard) return res.status(404).json({ error: 'Hazard not found' });
+    
+    hazard.status = 'rejected';
+    writeHazards(hazards);
+    res.json({ message: 'Hazard rejected', hazard });
 });
 
 // Test route
