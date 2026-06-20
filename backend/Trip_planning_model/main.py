@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Optional
+from typing import List, Optional
 
 import requests
 from fastapi import FastAPI
@@ -19,24 +19,36 @@ app.add_middleware(
 )
 
 
-# 📥 Request body now carries the user's message plus their preferences.
-# All preference fields are optional so the API still works with just a message.
 class ChatRequest(BaseModel):
     message: str
-    budget: Optional[str] = None              # e.g. "low", "medium", "$500"
-    duration: Optional[str] = None             # e.g. "1 day", "3 days"
-    date: Optional[str] = None                 # e.g. "2026-07-10" or "next weekend"
-    special_health_condition: Optional[str] = None  # e.g. "wheelchair access needed"
-    language: Optional[str] = None             # e.g. "English", "Sinhala"
-    travel_style: Optional[str] = None         # e.g. "relaxed", "adventure", "luxury"
+    budget: Optional[str] = None
+    duration: Optional[str] = None
+    date: Optional[str] = None
+    special_health_condition: Optional[str] = None
+    language: Optional[str] = None
+    travel_style: Optional[str] = None
 
 
-# 📥 Request body for /suggest — just needs a city/current-location name.
 class SuggestRequest(BaseModel):
     city: str
 
 
-# 🔐 Read Gemini API key from environment variable (DO NOT hardcode it)
+class RearrangeRequest(BaseModel):
+    previous_plan: dict
+    closed_places: List[str]
+    reason: Optional[str] = None
+    budget: Optional[str] = None
+    special_health_condition: Optional[str] = None
+    language: Optional[str] = None
+    travel_style: Optional[str] = None
+
+
+class LocationUpdate(BaseModel):
+    latitude: float
+    longitude: float
+    accuracy: Optional[float] = None
+
+
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
 if not GEMINI_API_KEY:
     raise RuntimeError(
@@ -48,16 +60,9 @@ if not GEMINI_API_KEY:
 
 client = genai.Client(api_key=GEMINI_API_KEY)
 
-# 🔐 TomTom API key — optional, traffic endpoint will report an error if missing
-# rather than crashing the whole app on startup.
 TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY")
-
-# 🔐 OpenWeatherMap API key — same pattern, non-fatal if missing.
 OPENWEATHER_API_KEY = os.environ.get("OPENWEATHER_API_KEY")
 
-# 🔒 SINGLE STRICT JSON PROMPT — this is now the only prompt used.
-# The dual chat/trip-planning mode has been removed; every request is
-# treated as a trip-planning request.
 TRAVEL_AGENT_PROMPT = """
 You are a travel planning API.
 
@@ -114,7 +119,6 @@ Schema:
 }
 """
 
-# 🔒 PROMPT for /suggest — places around a single city, no day/itinerary wrapper.
 SUGGEST_PROMPT = """
 You are a travel planning API.
 
@@ -169,6 +173,77 @@ Schema:
 }
 """
 
+REARRANGE_PROMPT = """
+You are a travel planning API.
+
+Return ONLY valid JSON.
+No explanations.
+No markdown.
+No extra text.
+
+You will be given an existing trip plan and a list of place names that are
+now CLOSED (due to weather, safety, maintenance, or other critical reasons)
+and must be removed from the plan.
+
+Your job:
+1. Remove every place whose name matches one in the closed places list.
+2. For each removed place, find ONE suitable replacement in the same city/area,
+   of a similar type/category, that realistically fits into that day's
+   existing time slot and route (consider opening/closing hours and travel
+   time from neighboring places).
+3. Keep every other place in the plan UNCHANGED — do not regenerate or alter
+   places that were not closed.
+4. If replacing a place changes realistic travel time/cost to or from a
+   neighboring place, update only that affected "howToReach" data — leave
+   everything else as-is.
+5. Preserve the same day numbers and overall structure. Do not remove a day
+   entirely unless it would otherwise have zero places, in which case fill it
+   with one suitable replacement place instead of deleting the day.
+
+Be precise about money and time fields:
+- "entryFee": the ticket/admission price only (e.g. "Free", "LKR 500", "$10").
+- "estimatedCost": the rough total cost to enjoy this place beyond the entry fee
+  (food, activities, guides, parking, etc.), e.g. "LKR 1000-1500".
+- "estimatedVisitDuration": how long a visitor should plan to spend AT this place,
+  e.g. "1.5 hours".
+- "howToReach.estimatedCost": the cost of getting TO this place from the previous
+  stop (e.g. "Free" if walking, or a fare/taxi estimate if by vehicle).
+- "howToReach.estimatedTime": travel time to reach this place from the previous stop.
+
+Return the FULL updated plan (all days, all places) in this schema, not just
+the changed parts:
+{
+  "trip": [
+    {
+      "day": number,
+      "city": string,
+      "places": [
+        {
+          "name": string,
+          "type": string,
+          "imageQuery": string,
+          "description": string,
+          "climate": string,
+          "bestSeasonToVisit": string,
+          "openingTime": string,
+          "closingTime": string,
+          "entryFee": string,
+          "estimatedCost": string,
+          "estimatedVisitDuration": string,
+          "howToReach": {
+            "mode": "walk" | "vehicle",
+            "estimatedTime": string,
+            "estimatedCost": string
+          },
+          "latitude": number,
+          "longitude": number
+        }
+      ]
+    }
+  ]
+}
+"""
+
 
 def build_prompt(data: ChatRequest) -> str:
     """Combine the strict schema prompt with the user's message and preferences."""
@@ -198,9 +273,53 @@ User request:
 """
 
 
+def build_rearrange_prompt(data: RearrangeRequest) -> str:
+    """Combine the rearrange prompt with the previous plan and closed places."""
+    preferences = []
+    if data.budget:
+        preferences.append(f"Budget: {data.budget}")
+    if data.special_health_condition:
+        preferences.append(f"Special health condition: {data.special_health_condition}")
+    if data.language:
+        preferences.append(f"Preferred language: {data.language}")
+    if data.travel_style:
+        preferences.append(f"Travel style: {data.travel_style}")
+
+    preferences_block = "\n".join(preferences) if preferences else "No specific preferences provided."
+    reason_block = data.reason if data.reason else "Not specified."
+
+    return f"""{REARRANGE_PROMPT}
+
+Previous trip plan (JSON):
+{json.dumps(data.previous_plan)}
+
+Closed places (must be removed and replaced):
+{json.dumps(data.closed_places)}
+
+Reason for closure:
+{reason_block}
+
+User preferences to respect for any replacement places:
+{preferences_block}
+"""
+
+
 @app.get("/")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/location")
+def update_location(location: LocationUpdate):
+    """Accept user location updates from the frontend."""
+    return {
+        "status": "ok",
+        "received": {
+            "latitude": location.latitude,
+            "longitude": location.longitude,
+            "accuracy": location.accuracy,
+        },
+    }
 
 
 @app.post("/chat")
@@ -287,8 +406,6 @@ def suggest(data: SuggestRequest):
                 "error": str(e),
             }
 
-    # All attempts exhausted — return the last response anyway, with a warning,
-    # rather than failing outright.
     return {
         "reply": last_reply_text or "Sorry, something went wrong.",
         "mode": "json",
@@ -296,6 +413,101 @@ def suggest(data: SuggestRequest):
         f"{MAX_ATTEMPTS} attempts. {last_issue}",
     }
 
+
+# ─────────────────────────────────────────────
+# NEW: /rearrange endpoint
+# ─────────────────────────────────────────────
+
+def _validate_rearrange_response(parsed: dict, closed_places: List[str]) -> List[str]:
+    """
+    Return a list of warning strings if the response looks wrong:
+      - 'trip' key missing or empty
+      - Any closed place still present in the updated plan
+    An empty list means the response is clean.
+    """
+    warnings = []
+
+    trip = parsed.get("trip")
+    if not isinstance(trip, list) or len(trip) == 0:
+        warnings.append("Response is missing a non-empty 'trip' array.")
+        return warnings
+
+    closed_lower = {name.lower() for name in closed_places}
+    for day_entry in trip:
+        for place in day_entry.get("places", []):
+            if place.get("name", "").lower() in closed_lower:
+                warnings.append(
+                    f"Closed place '{place['name']}' still present in day {day_entry.get('day')}."
+                )
+
+    return warnings
+
+
+@app.post("/rearrange")
+def rearrange(data: RearrangeRequest):
+    """
+    Re-plan a trip by replacing closed/unavailable places with alternatives.
+
+    Accepts the full previous plan ({"trip": [...]}) and a list of place names
+    that are now closed. Returns the full updated plan with each closed place
+    swapped for a suitable nearby alternative.
+
+    Retries up to 3 times if closed places are still present in the response
+    or the response cannot be parsed as JSON.
+    """
+    MAX_ATTEMPTS = 3
+    last_reply_text: Optional[str] = None
+    last_warnings: List[str] = []
+
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            full_prompt = build_rearrange_prompt(data)
+
+            # On retry, append the previous warnings so the model can self-correct
+            if attempt > 1 and last_warnings:
+                full_prompt += (
+                    f"\n\nWARNING from previous attempt: {'; '.join(last_warnings)}"
+                    "\nPlease fix these issues in your response."
+                )
+
+            response = client.models.generate_content(
+                model="models/gemini-2.5-flash-lite",
+                contents=full_prompt,
+            )
+            reply_text = response.text
+            last_reply_text = reply_text
+
+            parsed = parse_model_json(reply_text)
+            warnings = _validate_rearrange_response(parsed, data.closed_places)
+            last_warnings = warnings
+
+            if not warnings:
+                return {
+                    "reply": reply_text,
+                    "mode": "json",
+                }
+
+            # Warnings found — retry (unless this was the last attempt)
+
+        except (json.JSONDecodeError, AttributeError) as e:
+            last_warnings = [f"Could not parse model response as JSON: {e}"]
+        except Exception as e:
+            return {
+                "reply": "Sorry, something went wrong.",
+                "error": str(e),
+            }
+
+    # All attempts exhausted — return best effort with warnings
+    return {
+        "reply": last_reply_text or "Sorry, something went wrong.",
+        "mode": "json",
+        "warnings": last_warnings,
+    }
+
+
+# ─────────────────────────────────────────────
+# Existing endpoints below — unchanged
+# ─────────────────────────────────────────────
 
 @app.get("/traffic")
 def get_traffic(
@@ -394,8 +606,8 @@ def assess_travel_risk(forecast_entries: list) -> dict:
     flagged_times = []
 
     for entry in forecast_entries:
-        pop = entry.get("pop", 0)  # probability of precipitation, 0-1
-        wind_speed = entry.get("wind", {}).get("speed", 0)  # m/s (units=metric)
+        pop = entry.get("pop", 0)
+        wind_speed = entry.get("wind", {}).get("speed", 0)
         weather_list = entry.get("weather", [])
         weather_main = weather_list[0]["main"] if weather_list else ""
         dt_txt = entry.get("dt_txt", "")
@@ -464,7 +676,6 @@ def get_weather_risk(city: str, hours: int = 24):
     data = response.json()
     forecast_list = data.get("list", [])
 
-    # Each forecast entry covers a 3-hour window
     steps_to_check = max(1, hours // 3)
     relevant_entries = forecast_list[:steps_to_check]
 
