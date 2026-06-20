@@ -1,6 +1,7 @@
 import os
 from typing import Optional
 
+import requests
 from fastapi import FastAPI
 from pydantic import BaseModel
 from fastapi.middleware.cors import CORSMiddleware
@@ -40,6 +41,10 @@ if not GEMINI_API_KEY:
     )
 
 client = genai.Client(api_key=GEMINI_API_KEY)
+
+# 🔐 TomTom API key — optional, traffic endpoint will report an error if missing
+# rather than crashing the whole app on startup.
+TOMTOM_API_KEY = os.environ.get("TOMTOM_API_KEY")
 
 # 🔒 SINGLE STRICT JSON PROMPT — this is now the only prompt used.
 # The dual chat/trip-planning mode has been removed; every request is
@@ -158,6 +163,45 @@ def chat(data: ChatRequest):
 @app.get("/models")
 def list_models():
     return [m.name for m in client.models.list()]
+
+
+@app.get("/traffic")
+def get_traffic(
+    minLat: float,
+    minLon: float,
+    maxLat: float,
+    maxLon: float,
+):
+    """Fetch current traffic incidents within a bounding box via TomTom."""
+    if not TOMTOM_API_KEY:
+        return {
+            "error": "TOMTOM_API_KEY environment variable not set. "
+            "Set it before calling this endpoint, e.g.:\n"
+            "  PowerShell:  $env:TOMTOM_API_KEY = 'your-key-here'"
+        }
+
+    url = "https://api.tomtom.com/traffic/services/5/incidentDetails"
+    params = {
+        "key": TOMTOM_API_KEY,
+        "bbox": f"{minLon},{minLat},{maxLon},{maxLat}",
+        "fields": "{incidents{type,geometry{type,coordinates},properties{iconCategory,magnitudeOfDelay,events{description},startTime,endTime}}}",
+        "language": "en-GB",
+        "timeValidityFilter": "present",
+    }
+
+    try:
+        response = requests.get(url, params=params, timeout=10)
+    except requests.RequestException as e:
+        return {"error": "Failed to reach TomTom API", "details": str(e)}
+
+    if response.status_code != 200:
+        return {
+            "error": "Failed to fetch traffic data",
+            "status": response.status_code,
+            "details": response.text,
+        }
+
+    return response.json()
 
 
 if __name__ == "__main__":
