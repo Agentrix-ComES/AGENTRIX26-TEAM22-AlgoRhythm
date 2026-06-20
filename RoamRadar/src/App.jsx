@@ -123,71 +123,237 @@ function App() {
     { id: 3, category: 'emergency', english: "Please help me.", sinhala: "කරුණාකර මට උදව් කරන්න.", pronunciation: "Karunakarala mata udaw karanna.", display: "Request Assistance" },
   ];
 
-  // Render Login Screen if not authenticated
+  // Render Landing Page if not authenticated
   if (!isLoggedIn) {
     return (
-      <div className="login-viewport">
-        <div className="liquid-bg">
-          <div className="liquid-blob blob-1"></div>
-          <div className="liquid-blob blob-2"></div>
-          <div className="liquid-blob blob-3"></div>
-        </div>
-        <div className="login-card">
-          <div className="login-logo-row">
-            <span className="material-icons login-icon">explore</span>
-          </div>
-          <h2>RoamRadar</h2>
-          <p className="login-subtitle">Your Serene AI Travel Companion</p>
-          
-          <form className="login-form" onSubmit={handleLoginSubmit}>
-            <div className="input-group">
-              <label htmlFor="email">Email Address</label>
-              <input 
-                id="email"
-                type="email" 
-                placeholder="e.g. rohan@algo-rhythm.lk" 
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
-            
-            <div className="input-group">
-              <label htmlFor="password">Password</label>
-              <input 
-                id="password"
-                type="password" 
-                placeholder="Enter password" 
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                disabled={isLoading}
-              />
-            </div>
+      <div className="landing-page">
 
-            {loginError && <div className="error-message">{loginError}</div>}
-
-            <button type="submit" className="login-btn" disabled={isLoading}>
-              {isLoading ? 'Connecting to Agent Network...' : 'Sign In'}
-            </button>
-          </form>
-
-          <div className="divider-row">
-            <span>OR</span>
+        {/* ── HERO SECTION ── */}
+        <section className="hero-section">
+          <div className="hero-overlay"></div>
+          <div className="liquid-bg">
+            <div className="liquid-blob blob-1"></div>
+            <div className="liquid-blob blob-2"></div>
+            <div className="liquid-blob blob-3"></div>
           </div>
 
-          <button 
-            type="button" 
-            className="demo-btn" 
-            onClick={handleDemoAccess}
-            disabled={isLoading}
-          >
-            Access with Demo Profile
-          </button>
+          {/* Navbar */}
+          <nav className="landing-nav">
+            <div className="landing-nav-brand">
+              <span className="material-icons">explore</span>
+              <span>RoamRadar</span>
+            </div>
+            <a href="#signin" className="landing-nav-cta">Sign In</a>
+          </nav>
 
-          <footer className="login-footer">
-            Team Algo-Rhythm • PathFinder Ceylon
-          </footer>
-        </div>
+          {/* Hero Content */}
+          <div className="hero-content">
+            <div className="hero-badge">
+              <span className="material-icons" style={{ fontSize: '14px' }}>auto_awesome</span>
+              Powered by Multi-Agent AI
+            </div>
+            <h1 className="hero-title">
+              Explore Sri Lanka<br />
+              <span className="hero-title-accent">Without the Worry</span>
+            </h1>
+            <p className="hero-subtitle">
+              RoamRadar monitors your journey in real-time — rerouting, translating,
+              and adapting your itinerary when the unexpected happens.
+            </p>
+            <div className="hero-cta-group">
+              <a href="#signin" className="hero-btn-primary">
+                <span className="material-icons">login</span>
+                Get Started
+              </a>
+              <a href="#features" className="hero-btn-secondary">
+                <span className="material-icons">explore</span>
+                See Features
+              </a>
+            </div>
+            <div className="hero-stats">
+              <div className="hero-stat">
+                <span className="hero-stat-num">4</span>
+                <span className="hero-stat-lbl">AI Agents</span>
+              </div>
+              <div className="hero-stat-divider"></div>
+              <div className="hero-stat">
+                <span className="hero-stat-num">Live</span>
+                <span className="hero-stat-lbl">Weather Alerts</span>
+              </div>
+              <div className="hero-stat-divider"></div>
+              <div className="hero-stat">
+                <span className="hero-stat-num">Sinhala</span>
+                <span className="hero-stat-lbl">Translation</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Scroll hint */}
+          <div className="hero-scroll-hint">
+            <span className="material-icons">keyboard_arrow_down</span>
+          </div>
+        </section>
+
+        {/* ── FEATURE CARDS SECTION ── */}
+        <section className="features-section" id="features">
+          <div className="features-header">
+            <span className="features-label">Why RoamRadar</span>
+            <h2 className="features-title">Your Intelligent Travel Companion</h2>
+            <p className="features-sub">Four specialized AI agents working together to make your Sri Lanka trip seamless and stress-free.</p>
+          </div>
+
+          <div className="feature-cards-grid">
+
+            <div className="feature-card feature-card--alert">
+              <div className="feature-card-icon">
+                <span className="material-icons">thunderstorm</span>
+              </div>
+              <h3>Real-Time Monitoring</h3>
+              <p>Our monitoring agent scans weather, transport disruptions, and local alerts 24/7 — so you're never caught off guard.</p>
+              <div className="feature-card-tag">Monitoring Agent</div>
+            </div>
+
+            <div className="feature-card feature-card--map">
+              <div className="feature-card-icon">
+                <span className="material-icons">alt_route</span>
+              </div>
+              <h3>Smart Replanning</h3>
+              <p>When disruptions hit, the replanning agent instantly generates curated alternative activities that match your preferences.</p>
+              <div className="feature-card-tag">Replanning Agent</div>
+            </div>
+
+            <div className="feature-card feature-card--lang">
+              <div className="feature-card-icon">
+                <span className="material-icons">g_translate</span>
+              </div>
+              <h3>Language Assistant</h3>
+              <p>Navigate conversations in Sinhala with real-time phrase translation and audio pronunciation guidance.</p>
+              <div className="feature-card-tag">Language Agent</div>
+            </div>
+
+            <div className="feature-card feature-card--profile">
+              <div className="feature-card-icon">
+                <span className="material-icons">map</span>
+              </div>
+              <h3>Live Travel Map</h3>
+              <p>Visualize your current route, blocked segments, and alternative paths on an interactive map updated in real-time.</p>
+              <div className="feature-card-tag">Navigation Agent</div>
+            </div>
+
+          </div>
+        </section>
+
+        {/* ── SIGN IN SECTION ── */}
+        <section className="signin-section" id="signin">
+          <div className="signin-hero-col">
+            <img src="/sri_lanka_hero.png" alt="Sri Lanka scenery" className="signin-hero-img" />
+            <div className="signin-hero-overlay">
+              <div className="signin-hero-quote">
+                <span className="material-icons" style={{ fontSize: '28px', color: 'rgba(255,255,255,0.7)' }}>format_quote</span>
+                <p>"The world is a book, and those who do not travel read only one page."</p>
+                <span className="signin-hero-attr">— Saint Augustine</span>
+              </div>
+            </div>
+          </div>
+
+          <div className="signin-form-col">
+            <div className="signin-form-card">
+              <div className="login-logo-row">
+                <span className="material-icons login-icon">explore</span>
+              </div>
+              <h2 className="signin-form-title">Welcome Back</h2>
+              <p className="login-subtitle">Sign in to your RoamRadar account</p>
+
+              <form className="login-form" onSubmit={handleLoginSubmit}>
+                <div className="input-group">
+                  <label htmlFor="email">Email Address</label>
+                  <input
+                    id="email"
+                    type="email"
+                    placeholder="e.g. rohan@algo-rhythm.lk"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={isLoading}
+                  />
+                </div>
+
+                <div className="input-group">
+                  <label htmlFor="password">Password</label>
+                  <input
+                    id="password"
+                    type="password"
+                    placeholder="Enter password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={isLoading}
+                  />
+                </div>
+
+                {loginError && <div className="error-message">{loginError}</div>}
+
+                <button type="submit" className="login-btn" disabled={isLoading}>
+                  {isLoading ? 'Connecting to Agent Network...' : 'Sign In'}
+                </button>
+              </form>
+
+              <div className="divider-row"><span>OR</span></div>
+
+              <button
+                type="button"
+                className="demo-btn"
+                onClick={handleDemoAccess}
+                disabled={isLoading}
+              >
+                <span className="material-icons" style={{ fontSize: '16px' }}>play_circle</span>
+                Access with Demo Profile
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* ── FOOTER ── */}
+        <footer className="landing-footer">
+          <div className="landing-footer-inner">
+            <div className="footer-brand">
+              <div className="footer-brand-logo">
+                <span className="material-icons">explore</span>
+                <span>RoamRadar</span>
+              </div>
+              <p className="footer-brand-sub">AI-powered travel intelligence for the modern explorer.</p>
+            </div>
+
+            <div className="footer-links">
+              <div className="footer-link-group">
+                <span className="footer-link-title">Product</span>
+                <a href="#features">Features</a>
+                <a href="#signin">Sign In</a>
+                <a href="#signin">Demo Access</a>
+              </div>
+              <div className="footer-link-group">
+                <span className="footer-link-title">Platform</span>
+                <a href="#">Itinerary</a>
+                <a href="#">Live Map</a>
+                <a href="#">Language Assistant</a>
+              </div>
+              <div className="footer-link-group">
+                <span className="footer-link-title">Team</span>
+                <a href="#">Algo-Rhythm</a>
+                <a href="#">PathFinder Ceylon</a>
+                <a href="#">Agentrix 2026</a>
+              </div>
+            </div>
+          </div>
+
+          <div className="footer-bottom">
+            <span>© 2026 RoamRadar • Team Algo-Rhythm • PathFinder Ceylon</span>
+            <div className="footer-bottom-badges">
+              <span className="footer-badge">🌿 Eco Travel</span>
+              <span className="footer-badge">🇱🇰 Sri Lanka</span>
+              <span className="footer-badge">🤖 Multi-Agent AI</span>
+            </div>
+          </div>
+        </footer>
+
       </div>
     );
   }
