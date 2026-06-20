@@ -1,0 +1,214 @@
+[
+  {
+    "userId": "1781987408858",
+    "tripForm": {
+      "area": "Ella",
+      "budget": 500,
+      "startTime": "2026-06-20T21:43",
+      "endTime": "2026-06-23T21:43"
+    },
+    "itineraryData": {
+      "trip": [
+        {
+          "day": 1,
+          "city": "Ella",
+          "places": [
+            {
+              "name": "Nine Arch Bridge",
+              "type": "Architectural Landmark",
+              "imageQuery": "Nine Arch Bridge Ella",
+              "description": "A magnificent colonial-era railway bridge surrounded by lush greenery. It's a popular spot for photography, especially when a train passes overhead.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "24 hours",
+              "closingTime": "24 hours",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 500-1000 (for snacks/drinks)",
+              "estimatedVisitDuration": "1 hour",
+              "howToReach": {
+                "mode": "walk",
+                "estimatedTime": "30 minutes from Ella town",
+                "estimatedCost": "Free"
+              },
+              "latitude": 6.8903,
+              "longitude": 81.0408
+            },
+            {
+              "name": "Little Adam's Peak",
+              "type": "Hiking Trail",
+              "imageQuery": "Little Adam's Peak Ella hike",
+              "description": "An relatively easy hike offering panoramic views of the surrounding valleys, tea plantations, and distant mountains. The summit is easily accessible.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "6 AM",
+              "closingTime": "6 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 1000-1500 (for refreshments)",
+              "estimatedVisitDuration": "2 hours",
+              "howToReach": {
+                "mode": "walk",
+                "estimatedTime": "20 minutes from Nine Arch Bridge",
+                "estimatedCost": "Free"
+              },
+              "latitude": 6.8877,
+              "longitude": 81.037
+            },
+            {
+              "name": "Ella Rock",
+              "type": "Hiking Trail",
+              "imageQuery": "Ella Rock hike view",
+              "description": "A more challenging hike than Little Adam's Peak, but the rewarding views from the summit are well worth the effort. The trail passes through tea estates and forests.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "6 AM",
+              "closingTime": "6 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 1500-2000 (for snacks/water)",
+              "estimatedVisitDuration": "3-4 hours",
+              "howToReach": {
+                "mode": "walk",
+                "estimatedTime": "1.5 hours from Little Adam's Peak",
+                "estimatedCost": "Free"
+              },
+              "latitude": 6.872,
+              "longitude": 81.0257
+            }
+          ]
+        },
+        {
+          "day": 2,
+          "city": "Ella",
+          "places": [
+            {
+              "name": "Dambatenne Tea Factory",
+              "type": "Factory Tour",
+              "imageQuery": "Dambatenne Tea Factory tour",
+              "description": "Visit the Lipton Tea factory, where you can learn about the tea-making process from the plantation to the cup, and enjoy a tasting session.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "8 AM",
+              "closingTime": "5 PM",
+              "entryFee": "LKR 500",
+              "estimatedCost": "LKR 1000-1500 (for tea tasting and souvenirs)",
+              "estimatedVisitDuration": "1.5 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "30 minutes by tuk-tuk from Ella",
+                "estimatedCost": "LKR 600-800 by tuk-tuk"
+              },
+              "latitude": 6.857,
+              "longitude": 81.0889
+            },
+            {
+              "name": "Ravana Falls",
+              "type": "Waterfall",
+              "imageQuery": "Ravana Falls Ella",
+              "description": "A beautiful and popular waterfall located just off the main road. You can get close to the falls and even swim in the pool at its base.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "24 hours",
+              "closingTime": "24 hours",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 500-1000 (for snacks/local crafts)",
+              "estimatedVisitDuration": "1 hour",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "15 minutes by tuk-tuk from Dambatenne Tea Factory",
+                "estimatedCost": "LKR 300-400 by tuk-tuk"
+              },
+              "latitude": 6.866,
+              "longitude": 81.0461
+            },
+            {
+              "name": "Ella Spice Garden",
+              "type": "Spice Garden",
+              "imageQuery": "Ella Spice Garden",
+              "description": "Explore a variety of Sri Lankan spices and herbs, learn about their uses in cooking and traditional medicine, and enjoy a meal made with fresh ingredients.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "9 AM",
+              "closingTime": "6 PM",
+              "entryFee": "Free (donation appreciated)",
+              "estimatedCost": "LKR 2000-3000 (for lunch/cooking class)",
+              "estimatedVisitDuration": "2 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "10 minutes by tuk-tuk from Ravana Falls",
+                "estimatedCost": "LKR 200-300 by tuk-tuk"
+              },
+              "latitude": 6.864,
+              "longitude": 81.04
+            }
+          ]
+        },
+        {
+          "day": 3,
+          "city": "Ella",
+          "places": [
+            {
+              "name": "Uva Halpewatte Tea Estate",
+              "type": "Tea Estate & Factory",
+              "imageQuery": "Uva Halpewatte Tea Estate tour",
+              "description": "Experience another perspective on tea cultivation and production with a guided tour of this picturesque estate and its factory, followed by a tasting.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "8 AM",
+              "closingTime": "5 PM",
+              "entryFee": "LKR 600",
+              "estimatedCost": "LKR 1000-1500 (for tea and snacks)",
+              "estimatedVisitDuration": "1.5 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "20 minutes by tuk-tuk from Ella town",
+                "estimatedCost": "LKR 400-500 by tuk-tuk"
+              },
+              "latitude": 6.875,
+              "longitude": 81.05
+            },
+            {
+              "name": "Ella Railway Station",
+              "type": "Train Station",
+              "imageQuery": "Ella Railway Station",
+              "description": "A charming colonial-era train station, famous for its picturesque setting amidst tea plantations. It's a photo opportunity and a gateway to scenic train journeys.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "December to March",
+              "openingTime": "6 AM",
+              "closingTime": "8 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 200-500 (for a local snack)",
+              "estimatedVisitDuration": "30 minutes",
+              "howToReach": {
+                "mode": "walk",
+                "estimatedTime": "15 minutes from Uva Halpewatte Tea Estate",
+                "estimatedCost": "Free"
+              },
+              "latitude": 6.8793,
+              "longitude": 81.0428
+            },
+            {
+              "name": "Kandyan Dance Performance",
+              "type": "Cultural Show",
+              "imageQuery": "Kandyan dance performance Ella",
+              "description": "Experience a vibrant display of traditional Sri Lankan Kandyan dance, featuring intricate costumes, energetic drumming, and captivating performances.",
+              "climate": "Tropical monsoon",
+              "bestSeasonToVisit": "Year-round",
+              "openingTime": "7 PM",
+              "closingTime": "8 PM",
+              "entryFee": "LKR 1000-1500",
+              "estimatedCost": "LKR 500-1000 (for transportation to venue)",
+              "estimatedVisitDuration": "1 hour",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "10 minutes by tuk-tuk from Ella Railway Station",
+                "estimatedCost": "LKR 200-300 by tuk-tuk"
+              },
+              "latitude": 6.88,
+              "longitude": 81.04
+            }
+          ]
+        }
+      ]
+    },
+    "updatedAt": "2026-06-20T21:43:19.771Z"
+  }
+]
