@@ -555,6 +555,148 @@ body {
   border-color: rgba(255,255,255,0.2);
 }
 
+/* ── Auth Tab Switcher ── */
+.auth-tabs {
+  display: flex;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 12px;
+  padding: 4px;
+  gap: 4px;
+  margin-bottom: 20px;
+}
+
+.auth-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: rgba(241,245,249,0.45);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 9px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.22s ease;
+}
+
+.auth-tab:hover {
+  color: rgba(241,245,249,0.75);
+  background: rgba(255,255,255,0.05);
+}
+
+.auth-tab.active {
+  background: linear-gradient(135deg, #00897b, #005f56);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(0,137,123,0.3);
+}
+
+/* ── Auth Switch Text (below forms) ── */
+.auth-switch-text {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 12px;
+  color: rgba(241,245,249,0.4);
+  font-weight: 500;
+}
+
+.auth-switch-link {
+  background: none;
+  border: none;
+  color: #4dd0c4;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  transition: color 0.2s ease;
+}
+
+.auth-switch-link:hover {
+  color: #a5f3eb;
+}
+
+/* ── Sign-up Terms Text ── */
+.signup-terms {
+  font-size: 11px;
+  color: rgba(241,245,249,0.35);
+  line-height: 1.6;
+  margin: 4px 0 4px 0;
+  text-align: center;
+}
+
+.signup-terms-link {
+  color: #4dd0c4;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.signup-terms-link:hover {
+  text-decoration: underline;
+}
+
+/* ── Sign-up Success State ── */
+.signup-success-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  background: rgba(0,137,123,0.12);
+  border: 1px solid rgba(0,137,123,0.3);
+  border-radius: 16px;
+  padding: 36px 24px;
+  text-align: center;
+  animation: fadeInDown 0.5s ease both;
+}
+
+.signup-success-box .material-icons {
+  font-size: 48px;
+  color: #4dd0c4;
+}
+
+.signup-success-box h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  color: #f1f5f9;
+}
+
+.signup-success-box p {
+  margin: 0;
+  font-size: 13px;
+  color: rgba(241,245,249,0.55);
+}
+
+/* ── Landing Nav Actions (Sign In + Get Started) ── */
+.landing-nav-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.landing-nav-link {
+  color: rgba(255,255,255,0.8);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+  padding: 10px 16px;
+  border-radius: 999px;
+  transition: all 0.2s ease;
+}
+
+.landing-nav-link:hover {
+  color: #fff;
+  background: rgba(255,255,255,0.08);
+}
+
+/* Make sign-in col scroll when sign-up form is tall */
+.signin-form-col {
+  overflow-y: auto;
+}
+
 @media (min-width: 900px) {
   .signin-hero-col {
     display: block;
