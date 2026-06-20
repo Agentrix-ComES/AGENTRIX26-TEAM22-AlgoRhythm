@@ -43,10 +43,20 @@ class RearrangeRequest(BaseModel):
     travel_style: Optional[str] = None
 
 
-class LocationUpdate(BaseModel):
-    latitude: float
-    longitude: float
-    accuracy: Optional[float] = None
+class TranslatePlanRequest(BaseModel):
+    previous_plan: dict          # full {"trip": [...]} object
+    target_language: str         # e.g. "Sinhala", "Tamil", "French"
+
+
+class TranslateTextRequest(BaseModel):
+    text: str                    # any free text to translate
+    target_language: str         # e.g. "Sinhala", "Tamil", "French"
+
+
+class TripSummaryRequest(BaseModel):
+    previous_plan: dict                      # full {"trip": [...]} object
+    traveller_name: Optional[str] = None     # e.g. "Kamal" — personalises the journal
+    language: Optional[str] = None           # language for the summary, default English
 
 
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY")
@@ -244,6 +254,84 @@ the changed parts:
 }
 """
 
+TRANSLATE_PLAN_PROMPT = """
+You are a travel planning API.
+
+Return ONLY valid JSON.
+No explanations.
+No markdown.
+No extra text.
+
+You will be given a trip plan in JSON format. Translate ALL human-readable
+string values (description, type, climate, bestSeasonToVisit, openingTime,
+closingTime, entryFee, estimatedCost, estimatedVisitDuration,
+howToReach.estimatedTime, howToReach.estimatedCost, imageQuery, city, name)
+into the target language specified.
+
+Keep all numeric values (latitude, longitude, day) unchanged.
+Keep all key names in English.
+Keep the exact same JSON structure — do not add or remove any fields.
+
+Return the full translated plan in this schema:
+{
+  "trip": [
+    {
+      "day": number,
+      "city": string,
+      "places": [
+        {
+          "name": string,
+          "type": string,
+          "imageQuery": string,
+          "description": string,
+          "climate": string,
+          "bestSeasonToVisit": string,
+          "openingTime": string,
+          "closingTime": string,
+          "entryFee": string,
+          "estimatedCost": string,
+          "estimatedVisitDuration": string,
+          "howToReach": {
+            "mode": string,
+            "estimatedTime": string,
+            "estimatedCost": string
+          },
+          "latitude": number,
+          "longitude": number
+        }
+      ]
+    }
+  ]
+}
+"""
+
+TRANSLATE_TEXT_PROMPT = """
+You are a translation API.
+
+Translate the following text into the target language.
+Return ONLY the translated text.
+No explanations. No markdown. No extra text.
+Preserve the original meaning and tone exactly.
+"""
+
+TRIP_SUMMARY_PROMPT = """
+You are a travel journal writer.
+
+You will be given a trip plan in JSON format. Write a warm, engaging,
+human-readable travel journal / summary as if the trip has already been
+completed. Write in first-person ("I visited...", "We explored...").
+
+Guidelines:
+- Mention every place visited across all days naturally in flowing prose.
+- Group by day with a short day heading (e.g. "Day 1 — Galle").
+- Include practical highlights: entry fees, costs, how you got there,
+  how long you stayed, and what made each place special.
+- End with a short overall trip reflection (2-3 sentences).
+- Keep the tone friendly, vivid, and personal — like a real travel blog post.
+- Do NOT use bullet points or JSON. Write only flowing prose paragraphs.
+- If a traveller name is provided, address the journal from their perspective.
+"""
+
 
 def build_prompt(data: ChatRequest) -> str:
     """Combine the strict schema prompt with the user's message and preferences."""
@@ -307,19 +395,6 @@ User preferences to respect for any replacement places:
 @app.get("/")
 def health():
     return {"status": "ok"}
-
-
-@app.post("/location")
-def update_location(location: LocationUpdate):
-    """Accept user location updates from the frontend."""
-    return {
-        "status": "ok",
-        "received": {
-            "latitude": location.latitude,
-            "longitude": location.longitude,
-            "accuracy": location.accuracy,
-        },
-    }
 
 
 @app.post("/chat")
@@ -503,6 +578,151 @@ def rearrange(data: RearrangeRequest):
         "mode": "json",
         "warnings": last_warnings,
     }
+
+
+# ─────────────────────────────────────────────
+# NEW: /translate-plan endpoint
+# ─────────────────────────────────────────────
+
+@app.post("/translate-plan")
+def translate_plan(data: TranslatePlanRequest):
+    """
+    Translate all human-readable fields in a trip plan into the target language.
+    Keys, numeric values (lat/lng/day), and JSON structure are preserved exactly.
+    Retries up to 3 times if the response cannot be parsed as valid JSON.
+    """
+    MAX_ATTEMPTS = 3
+    last_reply_text: Optional[str] = None
+    last_error: Optional[str] = None
+
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            prompt = (
+                f"{TRANSLATE_PLAN_PROMPT}\n\n"
+                f"Target language: {data.target_language}\n\n"
+                f"Trip plan to translate:\n{json.dumps(data.previous_plan)}"
+            )
+            if attempt > 1 and last_error:
+                prompt += (
+                    f"\n\nWARNING: Previous attempt failed — {last_error}. "
+                    "Return ONLY valid JSON, nothing else."
+                )
+
+            response = client.models.generate_content(
+                model="models/gemini-2.5-flash-lite",
+                contents=prompt,
+            )
+            reply_text = response.text
+            last_reply_text = reply_text
+
+            parsed = parse_model_json(reply_text)
+            if "trip" not in parsed:
+                last_error = "Response JSON is missing the 'trip' key."
+                continue
+
+            return {
+                "reply": reply_text,
+                "mode": "json",
+                "target_language": data.target_language,
+            }
+
+        except (json.JSONDecodeError, AttributeError) as e:
+            last_error = f"Could not parse response as JSON: {e}"
+        except Exception as e:
+            return {
+                "reply": "Sorry, something went wrong.",
+                "error": str(e),
+            }
+
+    return {
+        "reply": last_reply_text or "Sorry, something went wrong.",
+        "mode": "json",
+        "target_language": data.target_language,
+        "warning": f"Could not guarantee valid JSON after {MAX_ATTEMPTS} attempts. {last_error}",
+    }
+
+
+# ─────────────────────────────────────────────
+# NEW: /translate-text endpoint
+# ─────────────────────────────────────────────
+
+@app.post("/translate-text")
+def translate_text(data: TranslateTextRequest):
+    """
+    Translate any free-form text into the target language.
+    Returns the translated text as a plain string (not JSON).
+    Useful for translating individual descriptions, place names, or UI labels.
+    """
+    try:
+        prompt = (
+            f"{TRANSLATE_TEXT_PROMPT}\n\n"
+            f"Target language: {data.target_language}\n\n"
+            f"Text to translate:\n{data.text}"
+        )
+
+        response = client.models.generate_content(
+            model="models/gemini-2.5-flash-lite",
+            contents=prompt,
+        )
+
+        return {
+            "translated_text": response.text.strip(),
+            "target_language": data.target_language,
+            "original_text": data.text,
+        }
+
+    except Exception as e:
+        return {
+            "translated_text": "Sorry, something went wrong.",
+            "error": str(e),
+        }
+
+
+# ─────────────────────────────────────────────
+# NEW: /trip-summary endpoint
+# ─────────────────────────────────────────────
+
+@app.post("/trip-summary")
+def trip_summary(data: TripSummaryRequest):
+    """
+    Generate a warm, human-readable travel journal from a completed trip plan.
+    Returns flowing prose grouped by day — not JSON, not bullet points.
+    Optionally personalised with a traveller name and written in any language.
+    """
+    try:
+        name_block = (
+            f"Traveller name: {data.traveller_name}\n"
+            if data.traveller_name
+            else ""
+        )
+        language_block = (
+            f"Write the journal in: {data.language}\n"
+            if data.language
+            else "Write the journal in: English\n"
+        )
+
+        prompt = (
+            f"{TRIP_SUMMARY_PROMPT}\n\n"
+            f"{name_block}"
+            f"{language_block}\n"
+            f"Trip plan:\n{json.dumps(data.previous_plan)}"
+        )
+
+        response = client.models.generate_content(
+            model="models/gemini-2.5-flash-lite",
+            contents=prompt,
+        )
+
+        return {
+            "summary": response.text.strip(),
+            "language": data.language or "English",
+        }
+
+    except Exception as e:
+        return {
+            "summary": "Sorry, something went wrong.",
+            "error": str(e),
+        }
 
 
 # ─────────────────────────────────────────────
