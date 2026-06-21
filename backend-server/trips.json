@@ -149,6 +149,166 @@
         }
       ]
     },
-    "updatedAt": "2026-06-20T22:23:20.968Z"
+    "updatedAt": "2026-06-20T23:23:16.172Z"
+  },
+  {
+    "userId": "1781997878468",
+    "tripForm": {
+      "area": "badulla",
+      "budget": "500",
+      "startTime": "2026-04-05T06:51",
+      "endTime": "2026-04-06T06:48"
+    },
+    "itineraryData": {
+      "trip": [
+        {
+          "day": 1,
+          "city": "Badulla",
+          "places": [
+            {
+              "name": "Dunhinda Waterfall",
+              "type": "Natural Landmark",
+              "imageQuery": "Dunhinda Waterfall Sri Lanka",
+              "description": "A magnificent waterfall cascading from a height of 63 meters, surrounded by lush greenery. A short walk from the base leads to the viewpoint.",
+              "climate": "Tropical monsoon climate, warm and humid with distinct wet and dry seasons.",
+              "bestSeasonToVisit": "December to March (dry season) offers the best views with less rain.",
+              "openingTime": "Always open",
+              "closingTime": "Always open",
+              "entryFee": "LKR 30",
+              "estimatedCost": "LKR 500-1000 (for snacks and souvenirs)",
+              "estimatedVisitDuration": "1.5 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "20 minutes",
+                "estimatedCost": "LKR 500-800 by tuk-tuk from Badulla town"
+              },
+              "latitude": 6.9957,
+              "longitude": 81.1073
+            },
+            {
+              "name": "Muthiyangana Temple",
+              "type": "Religious Site",
+              "imageQuery": "Muthiyangana Temple Badulla",
+              "description": "An ancient Buddhist temple believed to be one of the Solosmasthana (16 sacred Buddhist sites in Sri Lanka). It's a peaceful place for reflection.",
+              "climate": "Tropical monsoon climate, warm and humid.",
+              "bestSeasonToVisit": "Year-round, but generally pleasant outside of heavy monsoon periods (May-August and October-November).",
+              "openingTime": "6:00 AM",
+              "closingTime": "6:00 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 500-1000 (for offerings and light refreshments)",
+              "estimatedVisitDuration": "1 hour",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "10 minutes",
+                "estimatedCost": "LKR 200-300 by tuk-tuk from Dunhinda Waterfall"
+              },
+              "latitude": 6.9856,
+              "longitude": 81.0652
+            },
+            {
+              "name": "Badulla Town & Market",
+              "type": "Cultural/Shopping",
+              "imageQuery": "Badulla Town Sri Lanka",
+              "description": "Explore the bustling town center and its local market to experience the daily life of the region and pick up some local produce or crafts.",
+              "climate": "Tropical monsoon climate, warm and humid.",
+              "bestSeasonToVisit": "Year-round.",
+              "openingTime": "9:00 AM",
+              "closingTime": "5:00 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 1500-2500 (for lunch and souvenirs)",
+              "estimatedVisitDuration": "2 hours",
+              "howToReach": {
+                "mode": "walk",
+                "estimatedTime": "15 minutes",
+                "estimatedCost": "Free"
+              },
+              "latitude": 6.9885,
+              "longitude": 81.0554
+            }
+          ]
+        }
+      ]
+    },
+    "updatedAt": "2026-06-20T23:27:20.034Z"
+  },
+  {
+    "userId": "1782000518237",
+    "tripForm": {
+      "area": "badulla",
+      "budget": "500",
+      "startTime": "2026-04-05T04:51",
+      "endTime": "2026-04-06T04:51"
+    },
+    "itineraryData": {
+      "trip": [
+        {
+          "day": 1,
+          "city": "Badulla",
+          "places": [
+            {
+              "name": "Dunhinda Falls",
+              "type": "Waterfall",
+              "imageQuery": "Dunhinda Falls, Badulla",
+              "description": "A spectacular waterfall located about 5 km north of Badulla town. The falls are named after the mist ('dunhinda') that surrounds them, creating a rainbow on sunny days. A short, scenic walk leads to the base of the falls.",
+              "climate": "Tropical rainforest climate, with high humidity and rainfall throughout the year. Expect warm temperatures.",
+              "bestSeasonToVisit": "April to September, when rainfall is generally lower, though the falls are impressive year-round.",
+              "openingTime": "Always open",
+              "closingTime": "Always open",
+              "entryFee": "LKR 50",
+              "estimatedCost": "LKR 1000-1500 (includes tuk-tuk and light snacks)",
+              "estimatedVisitDuration": "1.5 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "20 minutes",
+                "estimatedCost": "LKR 400 by tuk-tuk from Badulla town"
+              },
+              "latitude": 6.983055,
+              "longitude": 81.093611
+            },
+            {
+              "name": "Muthiyangana Raja Maha Viharaya",
+              "type": "Buddhist Temple",
+              "imageQuery": "Muthiyangana Temple, Badulla",
+              "description": "One of the sacred Buddhist temples in Sri Lanka, believed to have been visited by Lord Buddha. It is a significant religious and historical site with a large stupa and serene surroundings. The temple complex also offers beautiful views of the surrounding landscape.",
+              "climate": "Tropical rainforest climate, warm and humid. The temple is at a moderate altitude.",
+              "bestSeasonToVisit": "Year-round, though dry seasons (April-September) can be more pleasant for outdoor exploration.",
+              "openingTime": "6:00 AM",
+              "closingTime": "7:00 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 1500-2000 (includes offering, lunch at a local restaurant, and transport)",
+              "estimatedVisitDuration": "2 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "15 minutes",
+                "estimatedCost": "LKR 300 by tuk-tuk from Dunhinda Falls"
+              },
+              "latitude": 6.991834,
+              "longitude": 81.059586
+            },
+            {
+              "name": "Badulla Town & Market",
+              "type": "Town/Market",
+              "imageQuery": "Badulla market Sri Lanka",
+              "description": "Explore the bustling town of Badulla, the administrative capital of Uva Province. Visit the local market to experience the vibrant atmosphere, see fresh produce, spices, and local crafts. It's a great place to observe local life and pick up souvenirs.",
+              "climate": "Tropical rainforest climate, warm and humid.",
+              "bestSeasonToVisit": "Year-round. The market is active daily.",
+              "openingTime": "8:00 AM",
+              "closingTime": "6:00 PM",
+              "entryFee": "Free",
+              "estimatedCost": "LKR 2000-3000 (for lunch, snacks, and souvenir shopping)",
+              "estimatedVisitDuration": "2 hours",
+              "howToReach": {
+                "mode": "vehicle",
+                "estimatedTime": "10 minutes",
+                "estimatedCost": "LKR 200 by tuk-tuk from Muthiyangana Temple"
+              },
+              "latitude": 6.989615,
+              "longitude": 81.057206
+            }
+          ]
+        }
+      ]
+    },
+    "updatedAt": "2026-06-21T00:09:49.753Z"
   }
 ]

@@ -109,8 +109,8 @@ function App() {
     return name.slice(0, 2).toUpperCase();
   };
 
-  // Auth mode: 'signin' | 'signup'
-  const [authMode, setAuthMode] = useState('signin');
+  // Auth mode: 'landing' | 'signin' | 'signup'
+  const [authMode, setAuthMode] = useState('landing');
 
   // Sign-up specific state
   const [signupName, setSignupName] = useState('');
@@ -128,9 +128,20 @@ function App() {
 
   const [assistantCategory, setAssistantCategory] = useState('all');
   const [customTranslationText, setCustomTranslationText] = useState('');
+  const [targetLanguage, setTargetLanguage] = useState('Sinhala');
   const [translatedText, setTranslatedText] = useState('');
   const [translatedSinhala, setTranslatedSinhala] = useState('');
   const [translatedPronunciation, setTranslatedPronunciation] = useState('');
+
+  const [tripSummary, setTripSummary] = useState('');
+  const [isGeneratingSummary, setIsGeneratingSummary] = useState(false);
+  const [summaryLanguage, setSummaryLanguage] = useState('English');
+
+  const [isDarkMode, setIsDarkMode] = useState(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved) return saved === 'dark';
+    return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  });
 
   const [hasTrip, setHasTrip] = useState(false);
   const [hasSavedTrip, setHasSavedTrip] = useState(false);
@@ -246,7 +257,7 @@ function App() {
       const userPopup = `
         <div style="font-family: sans-serif; padding: 4px; text-align: center;">
           <h4 style="margin: 0 0 4px 0; color: #3b82f6; font-size: 13px;">Your Location</h4>
-          <p style="margin: 0; font-size: 11px; color: #64748b;">Accuracy is subject to device GPS</p>
+          <p style="margin: 0; font-size: 11px; color: var(--text-medium, #64748b);">Accuracy is subject to device GPS</p>
         </div>
       `;
       userMarker.bindPopup(userPopup);
@@ -260,12 +271,12 @@ function App() {
       const customIcon = L.divIcon({
         className: 'custom-map-pin',
         html: `<div style="
-          background-color: #00897b; 
+          background-color: var(--teal-accent); 
           color: white; 
           width: 24px; 
           height: 24px; 
           border-radius: 50%; 
-          border: 2px solid white; 
+          border: 2px solid var(--surface-white, white); 
           display: flex; 
           justify-content: center; 
           align-items: center; 
@@ -281,9 +292,9 @@ function App() {
       
       const popupContent = `
         <div style="font-family: sans-serif; padding: 4px; max-width: 200px;">
-          <h4 style="margin: 0 0 4px 0; color: #005f56; font-size: 13px;">${idx + 1}. ${place.name}</h4>
-          <span style="font-size: 10px; background: #e6f2f0; color: #00897b; padding: 2px 6px; border-radius: 4px; font-weight: bold; display: inline-block; margin-bottom: 6px;">${place.type}</span>
-          <p style="margin: 0; font-size: 11px; color: #475569; line-height: 1.4;">${place.description}</p>
+          <h4 style="margin: 0 0 4px 0; color: var(--primary-emerald-popup, #005f56); font-size: 13px;">${idx + 1}. ${place.name}</h4>
+          <span style="font-size: 10px; background: var(--teal-light); color: var(--teal-accent); padding: 2px 6px; border-radius: 4px; font-weight: bold; display: inline-block; margin-bottom: 6px;">${place.type}</span>
+          <p style="margin: 0; font-size: 11px; color: var(--text-medium, #475569); line-height: 1.4;">${place.description}</p>
         </div>
       `;
       marker.bindPopup(popupContent);
@@ -350,6 +361,18 @@ function App() {
       loadTripFromBackend();
     }
   }, [isLoggedIn]);
+
+  useEffect(() => {
+    if (isDarkMode) {
+      document.body.classList.add('dark-theme');
+      document.body.setAttribute('data-theme', 'dark');
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.body.classList.remove('dark-theme');
+      document.body.setAttribute('data-theme', 'light');
+      localStorage.setItem('theme', 'light');
+    }
+  }, [isDarkMode]);
 
   const fetchItinerary = async (area, budgetVal, startTimeVal, endTimeVal) => {
     setIsPlanningLoading(true);
@@ -589,6 +612,7 @@ function App() {
     localStorage.removeItem('user');
     setUser(null);
     setIsLoggedIn(false);
+    setAuthMode('landing');
     setEmail('');
     setPassword('');
     setSelectedOption(null);
@@ -637,32 +661,71 @@ function App() {
     }
   };
 
-  const handleCustomTranslate = (e) => {
+  const handleCustomTranslate = async (e) => {
     e.preventDefault();
     if (!customTranslationText.trim()) return;
-    
-    // Quick mock translation dictionary for travel queries
-    const textLower = customTranslationText.toLowerCase();
-    if (textLower.includes('train') || textLower.includes('rail')) {
-      setTranslatedText("When is the next train?");
-      setTranslatedSinhala("ඊළඟ කෝච්චිය කීයටද?");
-      setTranslatedPronunciation("Ee-laga kooch-chiya kee-yatada?");
-    } else if (textLower.includes('water') || textLower.includes('drink')) {
-      setTranslatedText("I need some water.");
-      setTranslatedSinhala("මට වතුර ටිකක් ඕනේ.");
-      setTranslatedPronunciation("Mata wathura tikak oone.");
-    } else if (textLower.includes('hotel') || textLower.includes('room')) {
-      setTranslatedText("Where is the hotel?");
-      setTranslatedSinhala("හෝටලය කොහේද තියෙන්නේ?");
-      setTranslatedPronunciation("Hootale koheda thiyenne?");
-    } else if (textLower.includes('thank')) {
-      setTranslatedText("Thank you very much.");
-      setTranslatedSinhala("බොහොම ස්තූතියි.");
-      setTranslatedPronunciation("Bohoma sthoothi.");
-    } else {
-      setTranslatedText(customTranslationText);
-      setTranslatedSinhala("කරුණාකර මට උදව් කරන්න.");
-      setTranslatedPronunciation("Karuna-kara mata udawu karanna.");
+
+    setTranslatedText(customTranslationText);
+    setTranslatedSinhala("Translating...");
+    setTranslatedPronunciation("");
+
+    try {
+      const response = await fetch('https://travel-production-7680.up.railway.app/translate-text', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          text: customTranslationText,
+          target_language: targetLanguage
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await response.json();
+      setTranslatedSinhala(data.translated_text || "Translation failed.");
+      
+      // Since the API doesn't currently return English pronunciation mappings, 
+      // we'll set it to the translated text. The Web Speech API will handle the Sinhala pronunciation correctly.
+      setTranslatedPronunciation(data.translated_text || "");
+    } catch (error) {
+      console.error("Translation API Error:", error);
+      setTranslatedSinhala("Error connecting to translator API.");
+    }
+  };
+
+  const handleGenerateSummary = async () => {
+    if (!itineraryData) return;
+    setIsGeneratingSummary(true);
+    setTripSummary('');
+
+    try {
+      const response = await fetch('https://travel-production-7680.up.railway.app/trip-summary', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          previous_plan: itineraryData,
+          traveller_name: user?.name || "Traveler",
+          language: summaryLanguage
+        })
+      });
+
+      if (!response.ok) {
+        throw new Error('Network response was not ok');
+      }
+
+      const data = await response.json();
+      setTripSummary(data.summary || "Summary generation failed.");
+    } catch (error) {
+      console.error("Summary Generation Error:", error);
+      setTripSummary("Error connecting to the Trip Summary API.");
+    } finally {
+      setIsGeneratingSummary(false);
     }
   };
 
@@ -676,10 +739,120 @@ function App() {
   // Render Sign In / Sign Up pages
   if (!isLoggedIn) {
 
+    // ── LANDING PAGE ──
+    if (authMode === 'landing') {
+      return (
+        <div className="landing-page">
+          <div className="landing-hero-bg">
+            <img src="/sri_lanka_hero.png" alt="Sri Lanka Hero" className="landing-bg-img" />
+            <div className="landing-bg-overlay"></div>
+          </div>
+          
+          <div className="landing-nav">
+            <div className="landing-logo">
+              <span className="material-icons">explore</span>
+              <span>RoamRadar</span>
+            </div>
+            <div className="landing-nav-actions">
+              <button 
+                onClick={() => setIsDarkMode(!isDarkMode)} 
+                className="landing-theme-toggle-btn"
+                title={isDarkMode ? "Light Mode" : "Dark Mode"}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  marginRight: '12px'
+                }}
+              >
+                <span className="material-icons" style={{ fontSize: '20px' }}>{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+              </button>
+              <button className="landing-btn-ghost" onClick={() => setAuthMode('signin')}>Sign In</button>
+            </div>
+          </div>
+
+          <div className="landing-main-content">
+            <div className="landing-hero-text">
+              <div className="landing-badge">AI-Powered Travel Companion</div>
+              <h1>Discover Sri Lanka <br/><span className="text-highlight">Like Never Before</span></h1>
+              <p>Experience real-time self-healing routing, smart AI itineraries, and instant hazard alerts tailored perfectly for your Ceylon journey.</p>
+              
+              <div className="landing-cta-group">
+                <button className="landing-btn-primary" onClick={() => { setAuthMode('signup'); setSignupError(''); }}>
+                  Start Your Journey <span className="material-icons">arrow_forward</span>
+                </button>
+                <button className="landing-btn-demo" onClick={handleDemoAccess}>
+                  <span className="material-icons">play_circle</span> Try Demo Profile
+                </button>
+              </div>
+            </div>
+
+            <div className="landing-features-grid">
+              <div className="landing-feature-card">
+                <div className="feature-icon-wrap bg-emerald">
+                  <span className="material-icons">alt_route</span>
+                </div>
+                <h3>Smart Replanning</h3>
+                <p>AI dynamically rearranges your trip if road closures or hazards block your path.</p>
+              </div>
+              <div className="landing-feature-card">
+                <div className="feature-icon-wrap bg-teal">
+                  <span className="material-icons">thunderstorm</span>
+                </div>
+                <h3>Live Map Alerts</h3>
+                <p>Community-reported and admin-verified road conditions synced globally.</p>
+              </div>
+              <div className="landing-feature-card">
+                <div className="feature-icon-wrap bg-amber">
+                  <span className="material-icons">g_translate</span>
+                </div>
+                <h3>Sinhala Assistant</h3>
+                <p>Break the language barrier with contextual audio travel translations.</p>
+              </div>
+            </div>
+          </div>
+          
+          <div className="landing-footer">
+            <p>Team Algo-Rhythm • PathFinder Ceylon • Agentrix 2026</p>
+          </div>
+        </div>
+      );
+    }
+
     // ── SIGN IN PAGE ──
     if (authMode === 'signin') {
       return (
         <div className="auth-page">
+          <button 
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            className="auth-floating-theme-toggle"
+            title={isDarkMode ? "Light Mode" : "Dark Mode"}
+            style={{
+              position: 'absolute',
+              top: '20px',
+              right: '20px',
+              background: 'var(--surface-alt)',
+              border: '1px solid var(--border-color)',
+              color: 'var(--text-dark)',
+              cursor: 'pointer',
+              padding: '8px',
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              zIndex: 100,
+              boxShadow: 'var(--shadow-sm)',
+              transition: 'all 0.2s'
+            }}
+          >
+            <span className="material-icons" style={{ fontSize: '20px' }}>{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+          </button>
           {/* Left: hero image panel */}
           <div className="auth-image-col">
             <img src="/sri_lanka_hero.png" alt="Sri Lanka scenery" className="auth-hero-img" />
@@ -803,6 +976,30 @@ function App() {
     // ── SIGN UP PAGE ──
     return (
       <div className="auth-page">
+        <button 
+          onClick={() => setIsDarkMode(!isDarkMode)}
+          className="auth-floating-theme-toggle"
+          title={isDarkMode ? "Light Mode" : "Dark Mode"}
+          style={{
+            position: 'absolute',
+            top: '20px',
+            right: '20px',
+            background: 'var(--surface-alt)',
+            border: '1px solid var(--border-color)',
+            color: 'var(--text-dark)',
+            cursor: 'pointer',
+            padding: '8px',
+            borderRadius: '50%',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 100,
+            boxShadow: 'var(--shadow-sm)',
+            transition: 'all 0.2s'
+          }}
+        >
+          <span className="material-icons" style={{ fontSize: '20px' }}>{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+        </button>
         {/* Left: waterfall image panel */}
         <div className="auth-image-col auth-image-col--signup">
           <img src="/waterfall.png" alt="Sri Lanka waterfall" className="auth-hero-img" />
@@ -1042,8 +1239,16 @@ function App() {
             className={`top-nav-item ${activeTab === 'assistant' && !showPlanner ? 'active' : ''}`}
             onClick={() => { setActiveTab('assistant'); setShowPlanner(false); }}
           >
-            <span className="material-icons">translate</span>
-            <span>Assistant</span>
+            <span className="material-icons">record_voice_over</span>
+            <span className="nav-label">AI Assistant</span>
+          </button>
+
+          <button 
+            className={`top-nav-item ${activeTab === 'plan_summary' && !showPlanner ? 'active' : ''}`}
+            onClick={() => { setActiveTab('plan_summary'); setShowPlanner(false); }}
+          >
+            <span className="material-icons">auto_stories</span>
+            <span className="nav-label">Summaries</span>
           </button>
           {user?.isAdmin && (
             <button 
@@ -1075,6 +1280,26 @@ function App() {
             <span className="material-icons" style={{ fontSize: '8px', color: '#00897b' }}>fiber_manual_record</span>
             <span>AGENT ACTIVE</span>
           </div>
+          <button 
+            className="theme-toggle-btn"
+            onClick={() => setIsDarkMode(!isDarkMode)}
+            title={isDarkMode ? "Switch to Light Mode" : "Switch to Dark Mode"}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--text-dark)',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              padding: '8px',
+              borderRadius: '50%',
+              marginRight: '8px',
+              transition: 'background-color 0.2s'
+            }}
+          >
+            <span className="material-icons">{isDarkMode ? 'light_mode' : 'dark_mode'}</span>
+          </button>
           <div 
             className="user-avatar" 
             title={`Logged in as ${user?.name || ''}. Click to Sign Out`} 
@@ -1217,7 +1442,7 @@ function App() {
                           <span className="material-icons">add_circle</span> Plan Custom Journey
                         </button>
 
-                        <div style={{ width: '100%', borderTop: '1px solid #cbd5e1', paddingTop: '20px' }}>
+                        <div style={{ width: '100%', borderTop: '1px solid var(--border-color)', paddingTop: '20px' }}>
                           <h4 style={{ margin: '0 0 16px 0', color: 'var(--text-dark)', fontSize: '16px' }}>Select and Add a Travel Plan</h4>
                           <div className="plans-selection-grid" style={{
                             display: 'grid',
@@ -1229,11 +1454,11 @@ function App() {
                               const dest = destinationData[destKey];
                               return (
                                 <div key={destKey} className="preset-plan-card" style={{
-                                  border: '1px solid #e2e8f0',
+                                  border: '1px solid var(--border-color)',
                                   borderRadius: '12px',
                                   padding: '16px',
                                   textAlign: 'left',
-                                  backgroundColor: '#f8fafc',
+                                  backgroundColor: 'var(--surface-alt)',
                                   display: 'flex',
                                   flexDirection: 'column',
                                   justifyContent: 'space-between',
@@ -1379,7 +1604,7 @@ function App() {
                           {/* Alternative Paths Section (Replanning Agent) */}
                           <div className="card-section">
                             <div className="card-title-row">
-                              <span className="material-icons" style={{ color: '#005f56' }}>alt_route</span>
+                              <span className="material-icons" style={{ color: 'var(--primary-emerald)' }}>alt_route</span>
                               <h2>Alternative Paths</h2>
                             </div>
                             
@@ -1478,10 +1703,10 @@ function App() {
                               {itineraryData.trip.map((dayData, dayIdx) => (
                                 <div key={dayIdx} className="itinerary-day-section" style={{
                                   marginBottom: '16px',
-                                  background: '#ffffff',
+                                  background: 'var(--surface-white)',
                                   borderRadius: '16px',
                                   padding: '24px',
-                                  boxShadow: '0 4px 20px rgba(0,0,0,0.03)',
+                                  boxShadow: 'var(--shadow-sm)',
                                   borderLeft: '5px solid var(--teal-accent)'
                                 }}>
                                   <h4 style={{ 
@@ -1508,17 +1733,17 @@ function App() {
                                   <div className="day-places-timeline" style={{ 
                                     position: 'relative', 
                                     paddingLeft: '20px', 
-                                    borderLeft: '2px dashed #cbd5e1', 
+                                    borderLeft: '2px dashed var(--border-color)', 
                                     marginLeft: '10px' 
                                   }}>
                                     {dayData.places.map((place, placeIdx) => (
                                       <div key={placeIdx} className="timeline-place-item" style={{
                                         position: 'relative',
                                         marginBottom: '24px',
-                                        background: '#f8fafc',
+                                        background: 'var(--surface-alt)',
                                         borderRadius: '12px',
                                         padding: '18px',
-                                        border: '1px solid #e2e8f0',
+                                        border: '1px solid var(--border-color)',
                                         transition: 'all 0.2s ease'
                                       }}>
                                         {/* Timeline Dot */}
@@ -1530,31 +1755,31 @@ function App() {
                                           height: '12px',
                                           borderRadius: '50%',
                                           background: 'var(--teal-accent)',
-                                          border: '3px solid #ffffff',
+                                          border: '3px solid var(--surface-white)',
                                           boxShadow: '0 0 0 2px var(--teal-accent)'
                                         }}></div>
                                         
                                         {/* Header Info */}
                                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start', flexWrap: 'wrap', gap: '12px', marginBottom: '8px' }}>
                                           <div>
-                                            <h5 style={{ margin: '0 0 6px 0', fontSize: '16px', color: '#0f172a', fontWeight: '700' }}>{place.name}</h5>
+                                            <h5 style={{ margin: '0 0 6px 0', fontSize: '16px', color: 'var(--text-dark)', fontWeight: '700' }}>{place.name}</h5>
                                             <span style={{
                                               fontSize: '11px',
-                                              background: '#f1f5f9',
-                                              color: '#475569',
+                                              background: 'var(--border-color)',
+                                              color: 'var(--text-medium)',
                                               padding: '2px 8px',
                                               borderRadius: '10px',
                                               fontWeight: '600',
                                               display: 'inline-block'
                                             }}>{place.type}</span>
                                           </div>
-                                          <div style={{ textAlign: 'right', fontSize: '12px', color: '#64748b', lineHeight: '1.4' }}>
+                                          <div style={{ textAlign: 'right', fontSize: '12px', color: 'var(--text-medium)', lineHeight: '1.4' }}>
                                             <div>Duration: <strong>{place.estimatedVisitDuration}</strong></div>
                                             <div>Ticket: <strong>{place.entryFee}</strong></div>
                                           </div>
                                         </div>
                                         
-                                        <p style={{ fontSize: '13px', color: '#475569', margin: '8px 0', lineHeight: '1.5' }}>
+                                        <p style={{ fontSize: '13px', color: 'var(--text-medium)', margin: '8px 0', lineHeight: '1.5' }}>
                                           {place.description}
                                         </p>
                                         
@@ -1565,9 +1790,9 @@ function App() {
                                           gap: '12px',
                                           marginTop: '12px',
                                           paddingTop: '12px',
-                                          borderTop: '1px solid #e2e8f0',
+                                          borderTop: '1px solid var(--border-color)',
                                           fontSize: '12px',
-                                          color: '#64748b'
+                                          color: 'var(--text-medium)'
                                         }}>
                                           <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                                             <span className="material-icons" style={{ fontSize: '14px' }}>access_time</span>
@@ -1578,7 +1803,7 @@ function App() {
                                             Climate: {place.climate}
                                           </div>
                                           {place.howToReach && (
-                                            <div style={{ gridColumn: '1 / -1', background: '#f1f5f9', padding: '8px 12px', borderRadius: '8px', color: '#334155', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
+                                            <div style={{ gridColumn: '1 / -1', background: 'var(--border-color)', padding: '8px 12px', borderRadius: '8px', color: 'var(--text-dark)', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
                                               <span className="material-icons" style={{ fontSize: '16px', color: 'var(--teal-accent)' }}>directions_car</span>
                                               <span>How to reach: <strong>{place.howToReach.mode}</strong> (Takes {place.howToReach.estimatedTime}, Cost: {place.howToReach.estimatedCost})</span>
                                             </div>
@@ -1636,8 +1861,8 @@ function App() {
                         </div>
                         
                         {showReportModal && (
-                          <div style={{ padding: '16px', background: '#fff', borderTop: '1px solid #e2e8f0', marginTop: '10px' }}>
-                            <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#1e293b' }}>Report Road Condition</h3>
+                          <div style={{ padding: '16px', background: 'var(--surface-white)', borderTop: '1px solid var(--border-color)', marginTop: '10px' }}>
+                            <h3 style={{ margin: '0 0 10px 0', fontSize: '14px', color: 'var(--text-dark)' }}>Report Road Condition</h3>
                             {reportSuccess ? (
                               <div style={{ color: '#059669', fontSize: '13px', padding: '8px', background: '#d1fae5', borderRadius: '4px' }}>
                                 {reportSuccess}
@@ -1647,7 +1872,7 @@ function App() {
                                 <select 
                                   value={reportData.type} 
                                   onChange={(e) => setReportData({...reportData, type: e.target.value})}
-                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1' }}
+                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-color)', backgroundColor: 'var(--surface-white)', color: 'var(--text-dark)' }}
                                 >
                                   <option value="Traffic">Heavy Traffic</option>
                                   <option value="Accident">Accident</option>
@@ -1659,15 +1884,15 @@ function App() {
                                   value={reportData.description}
                                   onChange={(e) => setReportData({...reportData, description: e.target.value})}
                                   required
-                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid #cbd5e1', minHeight: '60px' }}
+                                  style={{ padding: '8px', borderRadius: '4px', border: '1px solid var(--border-color)', backgroundColor: 'var(--surface-white)', color: 'var(--text-dark)', minHeight: '60px' }}
                                 ></textarea>
-                                <div style={{ fontSize: '11px', color: '#64748b' }}>
+                                <div style={{ fontSize: '11px', color: 'var(--text-medium)' }}>
                                   <span className="material-icons" style={{ fontSize: '11px', verticalAlign: 'middle' }}>my_location</span>
                                   {userLocation ? ` Tagging location: Lat ${userLocation.lat.toFixed(4)}, Lng ${userLocation.lng.toFixed(4)}` : ' Waiting for location...'}
                                 </div>
                                 <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end' }}>
-                                  <button type="button" onClick={() => setShowReportModal(false)} style={{ padding: '6px 12px', border: 'none', background: '#e2e8f0', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
-                                  <button type="submit" disabled={!userLocation} style={{ padding: '6px 12px', border: 'none', background: '#00897b', color: 'white', borderRadius: '4px', cursor: 'pointer', opacity: userLocation ? 1 : 0.5 }}>Submit Report</button>
+                                  <button type="button" onClick={() => setShowReportModal(false)} style={{ padding: '6px 12px', border: 'none', background: 'var(--border-color)', color: 'var(--text-dark)', borderRadius: '4px', cursor: 'pointer' }}>Cancel</button>
+                                  <button type="submit" disabled={!userLocation} style={{ padding: '6px 12px', border: 'none', background: 'var(--teal-accent)', color: 'white', borderRadius: '4px', cursor: 'pointer', opacity: userLocation ? 1 : 0.5 }}>Submit Report</button>
                                 </div>
                               </form>
                             )}
@@ -1739,12 +1964,26 @@ function App() {
                       {/* Custom translation box */}
                       <div className="custom-translator-section">
                         <h3>Custom Phrase translator</h3>
-                        <form onSubmit={handleCustomTranslate} className="translate-form-box">
+                        <form onSubmit={handleCustomTranslate} className="translate-form-box" style={{ display: 'flex', gap: '8px' }}>
+                          <select 
+                            className="language-select" 
+                            value={targetLanguage} 
+                            onChange={(e) => setTargetLanguage(e.target.value)}
+                            style={{ padding: '12px', borderRadius: '12px', border: '1px solid var(--border-color)', outline: 'none', backgroundColor: 'var(--surface-white)', color: 'var(--text-dark)' }}
+                          >
+                            <option value="Sinhala">Sinhala</option>
+                            <option value="Tamil">Tamil</option>
+                            <option value="Hindi">Hindi</option>
+                            <option value="French">French</option>
+                            <option value="German">German</option>
+                            <option value="Spanish">Spanish</option>
+                          </select>
                           <input 
                             type="text" 
-                            placeholder="Type English phrase (e.g. train, water, room, thank you)..." 
+                            placeholder="Type English phrase (e.g. train, water, room)..." 
                             value={customTranslationText}
                             onChange={(e) => setCustomTranslationText(e.target.value)}
+                            style={{ flex: 1 }}
                           />
                           <button type="submit" className="translate-action-btn">Translate</button>
                         </form>
@@ -1776,24 +2015,24 @@ function App() {
                         <span className="material-icons" style={{ color: '#ef4444' }}>admin_panel_settings</span>
                         <h2>Admin Moderation Dashboard</h2>
                       </div>
-                      <p style={{ fontSize: '13px', color: '#64748b', marginBottom: '16px' }}>Review and approve user-reported road conditions and hazards. Approved hazards will be globally synced to all maps and trigger automated replanning alerts for affected users.</p>
+                      <p style={{ fontSize: '13px', color: 'var(--text-medium)', marginBottom: '16px' }}>Review and approve user-reported road conditions and hazards. Approved hazards will be globally synced to all maps and trigger automated replanning alerts for affected users.</p>
                       
                       <div className="pending-hazards-list" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                         {pendingHazards.length === 0 ? (
-                          <div style={{ padding: '20px', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '8px', color: '#94a3b8' }}>
+                          <div style={{ padding: '20px', textAlign: 'center', backgroundColor: 'var(--surface-alt)', borderRadius: '8px', color: 'var(--text-light)' }}>
                             <span className="material-icons" style={{ fontSize: '32px', marginBottom: '8px' }}>check_circle</span>
                             <p>No pending hazards to review. The roads are clear!</p>
                           </div>
                         ) : (
                           pendingHazards.map(hazard => (
-                            <div key={hazard.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '16px', backgroundColor: '#fff', border: '1px solid #e2e8f0', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+                            <div key={hazard.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '16px', backgroundColor: 'var(--surface-white)', border: '1px solid var(--border-color)', borderRadius: '8px', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
                               <div>
                                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
                                   <span style={{ backgroundColor: '#fee2e2', color: '#b91c1c', padding: '2px 8px', borderRadius: '12px', fontSize: '11px', fontWeight: 'bold' }}>{hazard.type}</span>
-                                  <span style={{ fontSize: '12px', color: '#64748b' }}>Reported by: {hazard.userName}</span>
+                                  <span style={{ fontSize: '12px', color: 'var(--text-medium)' }}>Reported by: {hazard.userName}</span>
                                 </div>
-                                <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', color: '#1e293b' }}>{hazard.description}</h4>
-                                <div style={{ fontSize: '12px', color: '#94a3b8', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                <h4 style={{ margin: '0 0 4px 0', fontSize: '14px', color: 'var(--text-dark)' }}>{hazard.description}</h4>
+                                <div style={{ fontSize: '12px', color: 'var(--text-light)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                                   <span className="material-icons" style={{ fontSize: '14px' }}>location_on</span>
                                   {hazard.location}
                                 </div>
@@ -1801,7 +2040,7 @@ function App() {
                               <div style={{ display: 'flex', gap: '8px' }}>
                                 <button 
                                   onClick={() => handleHazardAction(hazard.id, 'reject')}
-                                  style={{ padding: '6px 12px', border: '1px solid #e2e8f0', background: 'transparent', color: '#64748b', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
+                                  style={{ padding: '6px 12px', border: '1px solid var(--border-color)', background: 'transparent', color: 'var(--text-medium)', borderRadius: '4px', cursor: 'pointer', fontSize: '12px', fontWeight: 'bold' }}
                                 >
                                   Reject
                                 </button>
@@ -1817,6 +2056,61 @@ function App() {
                         )}
                       </div>
                     </div>
+                  </div>
+                )}
+
+                {activeTab === 'plan_summary' && (
+                  <div className="tab-summary-content full-width-layout">
+                    <div className="summary-header">
+                      <div className="summary-header-text">
+                        <h2>Travel Journal</h2>
+                        <p>Generate a personalized, beautiful travel journal based on your current itinerary.</p>
+                      </div>
+                      
+                      <div className="summary-actions">
+                        <select 
+                          className="language-select" 
+                          value={summaryLanguage} 
+                          onChange={(e) => setSummaryLanguage(e.target.value)}
+                          style={{ padding: '10px', borderRadius: '8px', border: '1px solid var(--border-color)', backgroundColor: 'var(--surface-white)', color: 'var(--text-dark)', marginRight: '10px' }}
+                        >
+                          <option value="English">English</option>
+                          <option value="Sinhala">Sinhala</option>
+                          <option value="French">French</option>
+                          <option value="Spanish">Spanish</option>
+                          <option value="German">German</option>
+                        </select>
+                        <button 
+                          className="btn-primary" 
+                          onClick={handleGenerateSummary}
+                          disabled={!itineraryData || isGeneratingSummary}
+                          style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                        >
+                          <span className="material-icons">{isGeneratingSummary ? 'sync' : 'auto_stories'}</span>
+                          {isGeneratingSummary ? 'Writing...' : 'Generate Journal'}
+                        </button>
+                      </div>
+                    </div>
+
+                    {!itineraryData && !tripSummary && (
+                      <div className="empty-state-box">
+                        <span className="material-icons" style={{ fontSize: '48px', color: '#ccc' }}>auto_stories</span>
+                        <p>No active itinerary found. Create a trip first to generate a journal!</p>
+                      </div>
+                    )}
+
+                    {tripSummary && !isGeneratingSummary && (
+                      <div className="journal-paper">
+                        <div className="journal-content">
+                          {tripSummary.split('\n').map((paragraph, idx) => (
+                            <p key={idx}>{paragraph}</p>
+                          ))}
+                        </div>
+                        <div className="journal-signature">
+                          — {user?.name || "Traveler"}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -1952,13 +2246,21 @@ function App() {
           <span className="material-icons">map</span>
           <span>Map</span>
         </div>
-        <div 
+        <button 
           className={`nav-item ${activeTab === 'assistant' && !showPlanner ? 'active' : ''}`}
           onClick={() => { setActiveTab('assistant'); setShowPlanner(false); }}
         >
           <span className="material-icons">translate</span>
           <span>Assistant</span>
-        </div>
+        </button>
+
+        <button 
+          className={`nav-item ${activeTab === 'plan_summary' && !showPlanner ? 'active' : ''}`}
+          onClick={() => { setActiveTab('plan_summary'); setShowPlanner(false); }}
+        >
+          <span className="material-icons">auto_stories</span>
+          <span>Summaries</span>
+        </button>
         <div 
           className={`nav-item ${activeTab === 'profile' && !showPlanner ? 'active' : ''}`}
           onClick={() => { setActiveTab('profile'); setShowPlanner(false); }}
@@ -1976,7 +2278,7 @@ function App() {
           left: 0,
           width: '100%',
           height: '100%',
-          background: 'rgba(255,255,255,0.85)',
+          background: 'var(--bg-overlay)',
           zIndex: 9999,
           display: 'flex',
           flexDirection: 'column',
@@ -1984,9 +2286,9 @@ function App() {
           alignItems: 'center',
           gap: '16px'
         }}>
-          <span className="auth-spinner" style={{ width: '40px', height: '40px', borderColor: '#00897b', borderTopColor: 'transparent' }}></span>
-          <h3 style={{ color: '#005f56', margin: 0 }}>AI Agent Replanning Ceylon Route...</h3>
-          <p style={{ color: '#64748b', margin: 0 }}>Querying Gemini Live Planning Agent...</p>
+          <span className="auth-spinner" style={{ width: '40px', height: '40px', borderColor: 'var(--teal-accent)', borderTopColor: 'transparent' }}></span>
+          <h3 style={{ color: 'var(--primary-emerald)', margin: 0 }}>AI Agent Replanning Ceylon Route...</h3>
+          <p style={{ color: 'var(--text-medium)', margin: 0 }}>Querying Gemini Live Planning Agent...</p>
         </div>
       )}
     </div>

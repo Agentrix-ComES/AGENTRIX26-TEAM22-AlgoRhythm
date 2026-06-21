@@ -11,5 +11,17 @@
     "email": "rohan@algo-rhythm.lk",
     "password": "$2b$10$plyu2qfE5EfnXNN1n6rzD.20I6wLiKK6zdTw1GVHLAoP.yg3ob912",
     "isAdmin": true
+  },
+  {
+    "id": "1781997878468",
+    "name": "test",
+    "email": "b@gmail.com",
+    "password": "$2b$10$EopqQ4CVG4.eb/rDN2Ynr.IrBcv38InZ3ih8ExFGvNB6MPwiIbvuG"
+  },
+  {
+    "id": "1782000518237",
+    "name": "testc",
+    "email": "ch@gmail.com",
+    "password": "$2b$10$krTlF1.CKQW18cCNseShUOVFAaHcSc686RDpV/XyArFQq6ku92yqa"
   }
 ]
